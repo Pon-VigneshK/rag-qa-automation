@@ -1,0 +1,304 @@
+{
+    "jira_tickets": [
+        {
+            "id": "JIRA-NEW-001",
+            "type": "Bug",
+            "summary": "Login page alignment shifts on large screens",
+            "priority": "Medium",
+            "status": "Open",
+            "component": "Authentication",
+            "description": "On high-resolution displays (2560px+), the login card is not perfectly centered and shows more whitespace on the left side.",
+            "steps_to_reproduce": [
+                "Open the login page on a 1440p or ultrawide monitor",
+                "Observe the horizontal alignment of the login card"
+            ],
+            "expected_behavior": "Login card should be centered horizontally on all screen sizes",
+            "actual_behavior": "Login card is slightly shifted to the right",
+            "severity": "Low",
+            "affected_version": "3.0.0"
+        },
+        {
+            "id": "JIRA-NEW-002",
+            "type": "Bug",
+            "summary": "Location selection Confirm button stays disabled",
+            "priority": "High",
+            "status": "Open",
+            "component": "Authentication",
+            "description": "After selecting a location during login, the Confirm button remains disabled unless the user clicks multiple times or scrolls.",
+            "steps_to_reproduce": [
+                "Login with valid username and password",
+                "Select location from the list",
+                "Observe that Confirm button remains disabled"
+            ],
+            "expected_behavior": "Confirm button should enable immediately after selecting a location",
+            "actual_behavior": "Confirm button remains disabled",
+            "severity": "High",
+            "affected_version": "3.0.0"
+        },
+        {
+            "id": "JIRA-NEW-003",
+            "type": "Bug",
+            "summary": "Service queue average wait time always displays '--'",
+            "priority": "Medium",
+            "status": "Open",
+            "component": "Service Queues",
+            "description": "Even when patients exist in the service queue, the 'Average wait time today' component shows '--' instead of a calculated value.",
+            "steps_to_reproduce": [
+                "Add patient to the queue",
+                "Navigate to Service Queues page",
+                "Observe the Average wait time today field"
+            ],
+            "expected_behavior": "Average wait time should update based on patient queue timestamps",
+            "actual_behavior": "Shows '--' always",
+            "severity": "Medium",
+            "affected_version": "3.0.0"
+        },
+        {
+            "id": "JIRA-NEW-004",
+            "type": "Bug",
+            "summary": "Appointments date filter does not refresh results",
+            "priority": "Medium",
+            "status": "Open",
+            "component": "Appointments",
+            "description": "Changing the top-right date filter does not refresh the appointments list until the user switches tabs.",
+            "steps_to_reproduce": [
+                "Navigate to Appointments page",
+                "Change the date using the calendar selector",
+                "Observe that expected appointment data does not refresh"
+            ],
+            "expected_behavior": "Appointments list should refresh immediately after date change",
+            "actual_behavior": "Appointments list refreshes only after switching tabs",
+            "severity": "Medium",
+            "affected_version": "3.0.0"
+        },
+        {
+            "id": "JIRA-NEW-005",
+            "type": "Improvement",
+            "summary": "City/Village field missing validation for special characters",
+            "priority": "Low",
+            "status": "Open",
+            "component": "Patient Registration",
+            "description": "City/Village field accepts invalid special characters which can lead to corrupted address formatting.",
+            "steps_to_reproduce": [
+                "Open patient registration page",
+                "Enter: '@@@City###' in City/Village field",
+                "Click Save"
+            ],
+            "expected_behavior": "Field should only accept alphabetic characters and spaces",
+            "actual_behavior": "Invalid characters accepted",
+            "severity": "Low",
+            "affected_version": "3.0.0"
+        },
+        {
+            "id": "JIRA-NEW-006",
+            "type": "Bug",
+            "summary": "Patient photo upload button not responsive",
+            "priority": "High",
+            "status": "Open",
+            "component": "Patient Registration",
+            "description": "Clicking the 'Edit' button or the image placeholder on the registration page does not open the image upload dialog.",
+            "steps_to_reproduce": [
+                "Open patient registration",
+                "Click the photo box or 'Edit'",
+                "Observe no action occurs"
+            ],
+            "expected_behavior": "Image picker modal should open",
+            "actual_behavior": "Nothing happens on click",
+            "severity": "High",
+            "affected_version": "3.0.0"
+        },
+        {
+            "id": "JIRA-NEW-007",
+            "type": "Bug",
+            "summary": "Lab page date pickers allow future dates",
+            "priority": "Medium",
+            "status": "Open",
+            "component": "Laboratory",
+            "description": "The Lab page date range selection allows picking future dates, leading to empty and confusing results.",
+            "steps_to_reproduce": [
+                "Open Laboratory page",
+                "Select a date in the future",
+                "Observe no validation prevents selection"
+            ],
+            "expected_behavior": "Future dates should be disabled in calendar",
+            "actual_behavior": "User can select future dates",
+            "severity": "Medium",
+            "affected_version": "3.0.0"
+        },
+        {
+            "id": "JIRA-NEW-008",
+            "type": "UI",
+            "summary": "Missing tooltips on top navigation icons",
+            "priority": "Low",
+            "status": "Open",
+            "component": "User Interface",
+            "description": "Top menu icons (search, notifications, profile) do not display tooltips when hovered.",
+            "steps_to_reproduce": [
+                "Login to the system",
+                "Hover over top-right icons",
+                "Check for tooltip visibility"
+            ],
+            "expected_behavior": "Each icon should show tooltip text",
+            "actual_behavior": "No tooltips appear",
+            "severity": "Low",
+            "affected_version": "3.0.0"
+        }
+    ],
+    "test_cases": [
+        {
+            "id": "TC_UI_001",
+            "title": "Verify login page UI components",
+            "feature": "Authentication",
+            "priority": "High",
+            "type": "UI",
+            "preconditions": "User is on login page",
+            "steps": [
+                "Verify username textbox is displayed",
+                "Verify password field is displayed",
+                "Verify password toggle icon visibility",
+                "Verify Log In button is displayed",
+                "Verify OpenMRS logo is displayed"
+            ],
+            "expected_result": "All UI components are visible and aligned correctly"
+        },
+        {
+            "id": "TC_UI_002",
+            "title": "Verify login workflow with valid credentials",
+            "feature": "Authentication",
+            "priority": "Critical",
+            "type": "Positive",
+            "preconditions": "Valid username and password available",
+            "steps": [
+                "Enter valid username",
+                "Enter valid password",
+                "Click Login",
+                "Select a location",
+                "Click Confirm"
+            ],
+            "expected_result": "User successfully logs in and is redirected to homepage"
+        },
+        {
+            "id": "TC_UI_003",
+            "title": "Verify location list filtering",
+            "feature": "Authentication",
+            "priority": "Medium",
+            "type": "Positive",
+            "preconditions": "User on location selection screen",
+            "steps": [
+                "Enter keyword into location search bar",
+                "Validate filtered results",
+                "Select a location"
+            ],
+            "expected_result": "Locations filter correctly based on search input"
+        },
+        {
+            "id": "TC_UI_004",
+            "title": "Verify dashboard navigation menu",
+            "feature": "Home Dashboard",
+            "priority": "High",
+            "type": "UI",
+            "preconditions": "User is logged in",
+            "steps": [
+                "Verify Service queues appears",
+                "Verify Appointments appears",
+                "Verify Laboratory appears",
+                "Verify Patient lists appears",
+                "Verify Wards appears"
+            ],
+            "expected_result": "All navigation menu items are displayed"
+        },
+        {
+            "id": "TC_UI_005",
+            "title": "Verify Service Queue page structure",
+            "feature": "Service Queues",
+            "priority": "High",
+            "type": "UI",
+            "preconditions": "User on Service Queue page",
+            "steps": [
+                "Validate the metrics panel",
+                "Validate queue table headers",
+                "Validate empty state message"
+            ],
+            "expected_result": "Service Queue page loads with correct UI and empty table message"
+        },
+        {
+            "id": "TC_UI_006",
+            "title": "Verify Appointments page UI",
+            "feature": "Appointments",
+            "priority": "High",
+            "type": "UI",
+            "preconditions": "User on Appointments page",
+            "steps": [
+                "Validate KPIs",
+                "Validate tabs",
+                "Validate calendar button",
+                "Validate new appointment button"
+            ],
+            "expected_result": "Appointments page loads correctly with empty state"
+        },
+        {
+            "id": "TC_UI_007",
+            "title": "Verify Laboratory page UI",
+            "feature": "Laboratory",
+            "priority": "Medium",
+            "type": "UI",
+            "preconditions": "User on Laboratory page",
+            "steps": [
+                "Validate Labs KPIs",
+                "Validate tab options",
+                "Validate date range pickers",
+                "Observe empty state message"
+            ],
+            "expected_result": "Laboratory page displays correct UI components"
+        },
+        {
+            "id": "TC_UI_008",
+            "title": "Verify Basic Info section in patient registration",
+            "feature": "Patient Registration",
+            "priority": "Critical",
+            "type": "UI",
+            "preconditions": "User is on New Patient page",
+            "steps": [
+                "Verify First Name field",
+                "Verify Middle Name field",
+                "Verify Family Name field",
+                "Verify Sex options",
+                "Verify Birth date section",
+                "Verify patient photo placeholder"
+            ],
+            "expected_result": "All Basic Info section elements appear correctly"
+        },
+        {
+            "id": "TC_UI_009",
+            "title": "Verify Contact Details section in patient registration",
+            "feature": "Patient Registration",
+            "priority": "Medium",
+            "type": "UI",
+            "preconditions": "User on New Patient page",
+            "steps": [
+                "Scroll to Contact Details",
+                "Validate Address fields",
+                "Validate City/Village field",
+                "Validate State/Province field",
+                "Validate Country field",
+                "Validate Postal code field"
+            ],
+            "expected_result": "All contact detail fields accept input"
+        },
+        {
+            "id": "TC_UI_010",
+            "title": "Verify Add Relationship functionality",
+            "feature": "Patient Registration",
+            "priority": "Medium",
+            "type": "Positive",
+            "preconditions": "User on New Patient page",
+            "steps": [
+                "Scroll to Relationships section",
+                "Click Add Relationship",
+                "Verify relationship type dropdown",
+                "Verify person search input"
+            ],
+            "expected_result": "Relationship modal appears with correct options"
+        }
+    ]
+}

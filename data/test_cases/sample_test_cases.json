@@ -1,0 +1,248 @@
+{
+  "test_cases": [
+    {
+      "id": "TC_UI_001",
+      "title": "Verify login with valid credentials",
+      "feature": "Authentication",
+      "priority": "Critical",
+      "type": "Positive",
+      "preconditions": "User account exists and system is online",
+      "steps": [
+        "Enter valid username",
+        "Enter valid password",
+        "Click 'Log In' button",
+        "Select valid location",
+        "Click 'Confirm'"
+      ],
+      "expected_result": "User successfully logs in and is redirected to the home dashboard",
+      "test_data": {
+        "username": "admin",
+        "password": "Admin123",
+        "location": "Outpatient Clinic"
+      }
+    },
+    {
+      "id": "TC_UI_002",
+      "title": "Verify login fails with invalid password",
+      "feature": "Authentication",
+      "priority": "High",
+      "type": "Negative",
+      "preconditions": "User on login page",
+      "steps": [
+        "Enter valid username",
+        "Enter incorrect password",
+        "Click 'Log In'"
+      ],
+      "expected_result": "System displays error: 'Invalid username/password. Please try again.'",
+      "test_data": {
+        "username": "admin",
+        "password": "Wrong123"
+      }
+    },
+    {
+      "id": "TC_UI_003",
+      "title": "Verify login fails with blank username and password",
+      "feature": "Authentication",
+      "priority": "High",
+      "type": "Negative",
+      "preconditions": "User on login page",
+      "steps": [
+        "Leave username blank",
+        "Leave password blank",
+        "Click 'Log In'"
+      ],
+      "expected_result": "Validation error messages displayed for required fields"
+    },
+    {
+      "id": "TC_UI_004",
+      "title": "Verify login blocked for deactivated user",
+      "feature": "Authentication",
+      "priority": "High",
+      "type": "Negative",
+      "preconditions": "User account is disabled",
+      "steps": [
+        "Enter disabled username",
+        "Enter valid password",
+        "Click 'Log In'"
+      ],
+      "expected_result": "System displays: 'Your account is locked or disabled.'"
+    },
+    {
+      "id": "TC_UI_005",
+      "title": "Verify session timeout warning modal",
+      "feature": "Authentication",
+      "priority": "Medium",
+      "type": "Positive",
+      "preconditions": "User is logged in",
+      "steps": [
+        "Remain idle until timeout warning trigger time",
+        "Observe popup modal"
+      ],
+      "expected_result": "System should show warning: 'Your session is about to expire. Stay logged in?'"
+    },
+    {
+      "id": "TC_REG_001",
+      "title": "Verify patient registration with valid data",
+      "feature": "Patient Registration",
+      "priority": "Critical",
+      "type": "Positive",
+      "preconditions": "User on new patient registration page",
+      "steps": [
+        "Enter valid first, middle and family name",
+        "Select sex",
+        "Enter valid date of birth",
+        "Enter valid address details",
+        "Click 'Register patient'"
+      ],
+      "expected_result": "Patient successfully registered and OpenMRS ID is generated",
+      "test_data": {
+        "first_name": "John",
+        "middle_name": "David",
+        "family_name": "Doe",
+        "gender": "Male",
+        "dob": "15/01/1990",
+        "address": "231 Lake Street, California"
+      }
+    },
+    {
+      "id": "TC_REG_002",
+      "title": "Verify patient registration fails without first name",
+      "feature": "Patient Registration",
+      "priority": "High",
+      "type": "Negative",
+      "preconditions": "User on registration page",
+      "steps": [
+        "Leave First Name empty",
+        "Fill remaining mandatory fields",
+        "Click 'Register'"
+      ],
+      "expected_result": "System displays error: 'First Name is required'"
+    },
+    {
+      "id": "TC_REG_003",
+      "title": "Verify registration fails with invalid characters in name field",
+      "feature": "Patient Registration",
+      "priority": "High",
+      "type": "Negative",
+      "preconditions": "User on registration page",
+      "steps": [
+        "Enter '@@@' in first name",
+        "Enter valid family name",
+        "Click 'Register'"
+      ],
+      "expected_result": "System displays validation error: 'Invalid characters in name field'"
+    },
+    {
+      "id": "TC_REG_004",
+      "title": "Verify DOB cannot be a future date",
+      "feature": "Patient Registration",
+      "priority": "Medium",
+      "type": "Negative",
+      "preconditions": "User on registration screen",
+      "steps": [
+        "Enter future date in date-of-birth field",
+        "Click 'Register'"
+      ],
+      "expected_result": "System displays: 'Date of birth cannot be in the future'"
+    },
+    {
+      "id": "TC_REG_005",
+      "title": "Verify name fields accept maximum allowed characters",
+      "feature": "Patient Registration",
+      "priority": "Low",
+      "type": "Edge Case",
+      "preconditions": "User on registration page",
+      "steps": [
+        "Enter 50+ character first name",
+        "Enter 50+ character family name",
+        "Click 'Register'"
+      ],
+      "expected_result": "Either accepted with truncation or validation error is displayed based on system rule"
+    },
+    {
+      "id": "TC_QUEUE_001",
+      "title": "Verify adding patient to service queue",
+      "feature": "Service Queues",
+      "priority": "High",
+      "type": "Positive",
+      "preconditions": "A registered patient exists",
+      "steps": [
+        "Go to Service Queue page",
+        "Click 'Add patient to queue'",
+        "Select patient",
+        "Assign priority and queue",
+        "Click 'Save'"
+      ],
+      "expected_result": "Patient appears in the queue list with correct status"
+    },
+    {
+      "id": "TC_QUEUE_002",
+      "title": "Verify adding patient without selecting queue fails",
+      "feature": "Service Queues",
+      "priority": "Medium",
+      "type": "Negative",
+      "preconditions": "User on queue creation modal",
+      "steps": [
+        "Select patient",
+        "Do not select queue",
+        "Click 'Save'"
+      ],
+      "expected_result": "System displays: 'Queue selection is required'"
+    },
+    {
+      "id": "TC_APPT_001",
+      "title": "Verify new appointment creation with valid inputs",
+      "feature": "Appointments",
+      "priority": "High",
+      "type": "Positive",
+      "preconditions": "User on Appointments page",
+      "steps": [
+        "Click 'Create new appointment'",
+        "Select provider",
+        "Select service type",
+        "Select valid time slot",
+        "Click 'Save'"
+      ],
+      "expected_result": "Appointment successfully created and listed"
+    },
+    {
+      "id": "TC_APPT_002",
+      "title": "Verify appointment creation fails without provider",
+      "feature": "Appointments",
+      "priority": "High",
+      "type": "Negative",
+      "preconditions": "User on Create Appointment modal",
+      "steps": [
+        "Leave provider empty",
+        "Fill remaining fields",
+        "Click 'Save'"
+      ],
+      "expected_result": "Error: 'Provider is required'"
+    },
+    {
+      "id": "TC_LAB_001",
+      "title": "Verify lab page loads with empty state",
+      "feature": "Laboratory",
+      "priority": "Medium",
+      "type": "Positive",
+      "preconditions": "No lab orders exist for selected date",
+      "steps": [
+        "Navigate to Laboratory page"
+      ],
+      "expected_result": "'No lab requests found' message displays"
+    },
+    {
+      "id": "TC_LAB_002",
+      "title": "Verify future dates are not allowed in lab date filter",
+      "feature": "Laboratory",
+      "priority": "Medium",
+      "type": "Negative",
+      "preconditions": "User on laboratory page",
+      "steps": [
+        "Open date picker",
+        "Select a future date"
+      ],
+      "expected_result": "System prevents future date selection"
+    }
+  ]
+}

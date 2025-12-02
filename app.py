@@ -1,0 +1,1049 @@
+"""QE AI Assistant - Main Streamlit Application."""
+import streamlit as st
+import sys
+from pathlib import Path
+
+# Add project root to path
+sys.path.insert(0, str(Path(__file__).parent))
+
+from config.settings import settings
+from utils.logger import get_logger
+
+logger = get_logger(__name__)
+
+# Page configuration
+st.set_page_config(
+    page_title=settings.app_name,
+    page_icon="🤖",
+    layout="wide",
+    initial_sidebar_state="expanded"
+)
+
+# Custom CSS with Modern Design
+st.markdown("""
+<style>
+    /* Import Google Fonts */
+    @import url('https://fonts.googleapis.com/css2?family=Inter:wght@300;400;500;600;700;800&family=Poppins:wght@400;500;600;700;800&display=swap');
+    
+    /* Global Styles */
+    * {
+        font-family: 'Inter', -apple-system, BlinkMacSystemFont, 'Segoe UI', sans-serif;
+    }
+    
+    /* Ensure text is visible */
+    body, p, span, div, label, li, td, th {
+        color: #2d3748 !important;
+    }
+    
+    /* Streamlit specific text */
+    .stMarkdown, .stMarkdown p, .stMarkdown li, .stMarkdown div {
+        color: #2d3748 !important;
+    }
+    
+    /* Main Container */
+    .main {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        padding: 2rem;
+    }
+    
+    .block-container {
+        padding: 2rem 3rem !important;
+        background: rgba(255, 255, 255, 0.95);
+        border-radius: 24px;
+        box-shadow: 0 20px 60px rgba(0, 0, 0, 0.15);
+        backdrop-filter: blur(10px);
+    }
+    
+    /* Headers */
+    .main-header {
+        font-family: 'Poppins', sans-serif;
+        font-size: 3rem;
+        font-weight: 800;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        -webkit-background-clip: text;
+        -webkit-text-fill-color: transparent;
+        background-clip: text;
+        margin-bottom: 1.5rem;
+        line-height: 1.2;
+        letter-spacing: -0.02em;
+    }
+    
+    .sub-header {
+        font-family: 'Poppins', sans-serif;
+        font-size: 1.75rem;
+        font-weight: 700;
+        color: #2d3748;
+        margin-top: 2.5rem;
+        margin-bottom: 1.25rem;
+        letter-spacing: -0.01em;
+    }
+    
+    /* Sidebar Styling */
+    [data-testid="stSidebar"] {
+        background: linear-gradient(180deg, #1a202c 0%, #2d3748 100%);
+        padding: 1.5rem 1rem;
+    }
+    
+    [data-testid="stSidebar"] * {
+        color: #e2e8f0 !important;
+    }
+    
+    [data-testid="stSidebar"] .stMarkdown {
+        color: #e2e8f0 !important;
+    }
+    
+    [data-testid="stSidebar"] .stMarkdown p,
+    [data-testid="stSidebar"] .stMarkdown div,
+    [data-testid="stSidebar"] .stMarkdown li {
+        color: #e2e8f0 !important;
+    }
+    
+    [data-testid="stSidebar"] h1, 
+    [data-testid="stSidebar"] h2, 
+    [data-testid="stSidebar"] h3 {
+        color: #ffffff !important;
+        font-family: 'Poppins', sans-serif;
+    }
+    
+    /* Radio Buttons in Sidebar */
+    [data-testid="stSidebar"] .stRadio > label {
+        font-weight: 500;
+        color: #cbd5e0 !important;
+        font-size: 0.95rem;
+    }
+    
+    [data-testid="stSidebar"] .stRadio > div {
+        gap: 0.5rem;
+    }
+    
+    [data-testid="stSidebar"] .stRadio label {
+        padding: 0.75rem 1rem;
+        border-radius: 12px;
+        transition: all 0.3s ease;
+        cursor: pointer;
+        background: rgba(255, 255, 255, 0.05);
+        margin-bottom: 0.5rem;
+        font-size: 0.95rem;
+        color: #e2e8f0 !important;
+    }
+    
+    [data-testid="stSidebar"] .stRadio label span {
+        color: #e2e8f0 !important;
+    }
+    
+    [data-testid="stSidebar"] .stRadio label:hover {
+        background: rgba(255, 255, 255, 0.1);
+        transform: translateX(5px);
+    }
+    
+    /* Info Boxes with Glassmorphism */
+    .info-box {
+        background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+        padding: 1.5rem;
+        border-radius: 16px;
+        border: 2px solid rgba(102, 126, 234, 0.3);
+        margin: 1.5rem 0;
+        backdrop-filter: blur(10px);
+        box-shadow: 0 8px 32px rgba(102, 126, 234, 0.1);
+        transition: all 0.3s ease;
+        color: #2d3748 !important;
+    }
+    
+    .info-box * {
+        color: #2d3748 !important;
+    }
+    
+    .info-box:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 40px rgba(102, 126, 234, 0.2);
+    }
+    
+    .success-box {
+        background: linear-gradient(135deg, rgba(72, 187, 120, 0.1) 0%, rgba(56, 161, 105, 0.1) 100%);
+        padding: 1.5rem;
+        border-radius: 16px;
+        border: 2px solid rgba(72, 187, 120, 0.3);
+        margin: 1.5rem 0;
+        backdrop-filter: blur(10px);
+        box-shadow: 0 8px 32px rgba(72, 187, 120, 0.1);
+        transition: all 0.3s ease;
+        color: #2d3748 !important;
+    }
+    
+    .success-box * {
+        color: #2d3748 !important;
+    }
+    
+    .success-box:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 40px rgba(72, 187, 120, 0.2);
+    }
+    
+    .warning-box {
+        background: linear-gradient(135deg, rgba(237, 137, 54, 0.1) 0%, rgba(246, 173, 85, 0.1) 100%);
+        padding: 1.5rem;
+        border-radius: 16px;
+        border: 2px solid rgba(237, 137, 54, 0.3);
+        margin: 1.5rem 0;
+        backdrop-filter: blur(10px);
+        box-shadow: 0 8px 32px rgba(237, 137, 54, 0.1);
+        transition: all 0.3s ease;
+        color: #2d3748 !important;
+    }
+    
+    .warning-box * {
+        color: #2d3748 !important;
+    }
+    
+    .warning-box:hover {
+        transform: translateY(-4px);
+        box-shadow: 0 12px 40px rgba(237, 137, 54, 0.2);
+    }
+    
+    /* Feature Cards */
+    .feature-card {
+        background: white;
+        padding: 2rem;
+        border-radius: 20px;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.08);
+        transition: all 0.4s cubic-bezier(0.4, 0, 0.2, 1);
+        border: 1px solid rgba(0, 0, 0, 0.05);
+        height: 100%;
+    }
+    
+    .feature-card:hover {
+        transform: translateY(-8px);
+        box-shadow: 0 20px 60px rgba(102, 126, 234, 0.15);
+        border-color: rgba(102, 126, 234, 0.3);
+    }
+    
+    .feature-card h3 {
+        font-family: 'Poppins', sans-serif;
+        font-weight: 700;
+        color: #2d3748;
+        margin-bottom: 1rem;
+        font-size: 1.5rem;
+    }
+    
+    /* Buttons */
+    .stButton > button {
+        width: 100%;
+        border-radius: 12px;
+        font-weight: 600;
+        font-size: 1rem;
+        padding: 0.75rem 1.5rem;
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        border: none;
+        transition: all 0.3s ease;
+        box-shadow: 0 4px 15px rgba(102, 126, 234, 0.3);
+        font-family: 'Inter', sans-serif;
+    }
+    
+    .stButton > button:hover {
+        transform: translateY(-2px);
+        box-shadow: 0 8px 25px rgba(102, 126, 234, 0.4);
+        background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+    }
+    
+    .stButton > button:active {
+        transform: translateY(0);
+    }
+    
+    /* Input Fields */
+    .stTextInput > div > div > input,
+    .stTextArea > div > div > textarea,
+    .stSelectbox > div > div > select {
+        border-radius: 12px;
+        border: 2px solid #e2e8f0;
+        padding: 0.75rem 1rem;
+        font-size: 1rem;
+        transition: all 0.3s ease;
+        font-family: 'Inter', sans-serif;
+        color: #2d3748 !important;
+    }
+    
+    .stTextInput input::placeholder,
+    .stTextArea textarea::placeholder {
+        color: #a0aec0 !important;
+    }
+    
+    .stTextInput > div > div > input:focus,
+    .stTextArea > div > div > textarea:focus,
+    .stSelectbox > div > div > select:focus {
+        border-color: #667eea;
+        box-shadow: 0 0 0 3px rgba(102, 126, 234, 0.1);
+    }
+    
+    /* File Uploader */
+    [data-testid="stFileUploader"] {
+        border-radius: 16px;
+        border: 2px dashed #cbd5e0;
+        padding: 2rem;
+        background: linear-gradient(135deg, rgba(102, 126, 234, 0.03) 0%, rgba(118, 75, 162, 0.03) 100%);
+        transition: all 0.3s ease;
+    }
+    
+    [data-testid="stFileUploader"]:hover {
+        border-color: #667eea;
+        background: linear-gradient(135deg, rgba(102, 126, 234, 0.08) 0%, rgba(118, 75, 162, 0.08) 100%);
+    }
+    
+    /* Expander */
+    .streamlit-expanderHeader {
+        background: linear-gradient(135deg, rgba(102, 126, 234, 0.05) 0%, rgba(118, 75, 162, 0.05) 100%);
+        border-radius: 12px;
+        font-weight: 600;
+        font-family: 'Inter', sans-serif;
+        padding: 1rem 1.5rem;
+        transition: all 0.3s ease;
+    }
+    
+    .streamlit-expanderHeader:hover {
+        background: linear-gradient(135deg, rgba(102, 126, 234, 0.1) 0%, rgba(118, 75, 162, 0.1) 100%);
+    }
+    
+    /* Metrics */
+    [data-testid="stMetricValue"] {
+        font-family: 'Poppins', sans-serif;
+        font-size: 2rem;
+        font-weight: 700;
+        color: #2d3748;
+    }
+    
+    [data-testid="stMetricLabel"] {
+        font-weight: 600;
+        color: #4a5568;
+        font-size: 0.95rem;
+    }
+    
+    /* Tables */
+    table {
+        border-radius: 12px;
+        overflow: hidden;
+        box-shadow: 0 4px 20px rgba(0, 0, 0, 0.06);
+    }
+    
+    thead tr {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        color: white;
+        font-weight: 600;
+    }
+    
+    tbody tr:hover {
+        background-color: rgba(102, 126, 234, 0.05);
+        transition: background-color 0.2s ease;
+    }
+    
+    /* Divider */
+    hr {
+        margin: 2rem 0;
+        border: none;
+        height: 2px;
+        background: linear-gradient(90deg, transparent, rgba(102, 126, 234, 0.3), transparent);
+    }
+    
+    /* Chat Messages */
+    .stChatMessage {
+        border-radius: 16px;
+        padding: 1.25rem;
+        margin-bottom: 1rem;
+        box-shadow: 0 2px 10px rgba(0, 0, 0, 0.05);
+    }
+    
+    /* Success/Error/Warning Messages */
+    .stSuccess, .stError, .stWarning, .stInfo {
+        border-radius: 12px;
+        padding: 1rem 1.25rem;
+        font-weight: 500;
+    }
+    
+    /* Spinner */
+    .stSpinner > div {
+        border-top-color: #667eea !important;
+    }
+    
+    /* Image Containers */
+    .stImage {
+        border-radius: 16px;
+        overflow: hidden;
+        box-shadow: 0 10px 40px rgba(0, 0, 0, 0.1);
+    }
+    
+    /* Column spacing */
+    [data-testid="column"] {
+        padding: 0.5rem;
+    }
+    
+    /* Smooth Scrollbar */
+    ::-webkit-scrollbar {
+        width: 10px;
+        height: 10px;
+    }
+    
+    ::-webkit-scrollbar-track {
+        background: #f1f1f1;
+        border-radius: 10px;
+    }
+    
+    ::-webkit-scrollbar-thumb {
+        background: linear-gradient(135deg, #667eea 0%, #764ba2 100%);
+        border-radius: 10px;
+    }
+    
+    ::-webkit-scrollbar-thumb:hover {
+        background: linear-gradient(135deg, #764ba2 0%, #667eea 100%);
+    }
+</style>
+""", unsafe_allow_html=True)
+
+# Sidebar
+with st.sidebar:
+    st.markdown("<h1 style='text-align: center;'>🤖 QE AI Assistant</h1>", unsafe_allow_html=True)
+    st.markdown(f"<p style='text-align: center; color: #666;'>Version {settings.app_version}</p>", unsafe_allow_html=True)
+    st.divider()
+    
+    # Navigation
+    page = st.radio(
+        "Navigate",
+        [
+            "🏠 Home",
+            "📸 Screenshot Analyzer",
+            "✍️ Test Case Generator",
+            "🐛 Bug Analyzer",
+            "🔄 Workflow Extractor",
+            "💬 Chat Assistant",
+            "📤 Upload Data",
+            "⚙️ System Status"
+        ],
+        label_visibility="collapsed"
+    )
+
+
+
+if page == "🏠 Home":
+    st.markdown(
+        """
+        <h1 class='main-header' style='text-align:center; font-size: 42px; margin-bottom: 10px;'>
+            🤖 QE AI Assistant
+        </h1>
+        <p style='text-align:center; font-size:18px; color:#6c757d; margin-top:-10px;'>
+            Your AI-powered companion for smart Quality Engineering
+        </p>
+
+        <div class='info-box' style='background:#f0f7ff; padding:18px; border-radius:12px; border-left:6px solid #4a90e2; margin-top:18px;'>
+            <b>🎯 Purpose:</b>  
+            AI-powered Quality Engineering assistant for test case creation, bug analysis, 
+            and workflow extraction using fully local LLMs.
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+    st.markdown("<br>", unsafe_allow_html=True)
+
+    # --- Three Feature Columns ---
+    col1, col2, col3 = st.columns(3)
+
+    with col1:
+        st.markdown(
+            """
+            <div style='background:#fff; padding:20px; border-radius:14px; box-shadow:0 2px 8px rgba(0,0,0,0.06);'>
+                <h3 style='text-align:center;'>📸 Screenshot Analysis</h3>
+                <ul style='line-height:1.6;'>
+                    <li>Identify UI elements</li>
+                    <li>Extract user actions</li>
+                    <li>Detect visual bugs</li>
+                    <li>Map workflows</li>
+                </ul>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+
+    with col2:
+        st.markdown(
+            """
+            <div style='background:#fff; padding:20px; border-radius:14px; box-shadow:0 2px 8px rgba(0,0,0,0.06);'>
+                <h3 style='text-align:center;'>✍️ Test Generation</h3>
+                <ul style='line-height:1.6;'>
+                    <li>Positive test cases</li>
+                    <li>Negative test cases</li>
+                    <li>Edge scenarios</li>
+                    <li>Regression suites</li>
+                </ul>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+
+    with col3:
+        st.markdown(
+            """
+            <div style='background:#fff; padding:20px; border-radius:14px; box-shadow:0 2px 8px rgba(0,0,0,0.06);'>
+                <h3 style='text-align:center;'>🐛 Bug Analysis</h3>
+                <ul style='line-height:1.6;'>
+                    <li>Visual bug detection</li>
+                    <li>Bug pattern matching</li>
+                    <li>Root cause hints</li>
+                    <li>Severity assessment</li>
+                </ul>
+            </div>
+            """,
+            unsafe_allow_html=True
+        )
+
+    st.markdown("<br>", unsafe_allow_html=True)
+
+    # --- Quick Start Guide ---
+    st.markdown(
+        """
+        <h2 class='sub-header' style='margin-top:25px;'>🚀 Quick Start Guide</h2>
+
+        <ol style='line-height:1.8; font-size:17px;'>
+            <li><b>Check System Status</b> – Verify all models are loaded</li>
+            <li><b>Upload Training Data</b> – Add screenshots, test cases, Jira tickets</li>
+            <li><b>Explore Features</b> – Try screenshot analysis or test generation</li>
+            <li><b>Use Chat Assistant</b> – Ask application-specific questions</li>
+        </ol>
+
+        <div class='success-box' style='background:#e7fbe9; padding:18px; border-radius:12px; border-left:6px solid #28a745; margin-top:18px;'>
+            <b>✅ Fully Offline:</b> All processing runs on your machine. No cloud involved!
+        </div>
+        """,
+        unsafe_allow_html=True
+    )
+
+    st.markdown("<br>", unsafe_allow_html=True)
+
+    # --- Navigation Guide Table ---
+    st.markdown("<h2 class='sub-header'>📊 Navigation Guide</h2>", unsafe_allow_html=True)
+
+    nav_guide = """
+    | Feature | Description |
+    |---------|-------------|
+    | **Screenshot Analyzer** | Analyze UI screenshots for elements, actions, and bugs |
+    | **Test Case Generator** | Generate positive, negative, edge, and regression tests |
+    | **Bug Analyzer** | Intelligent defect detection and bug reasoning |
+    | **Workflow Extractor** | Convert screenshots into step-by-step workflows |
+    | **Chat Assistant** | AI-powered Q&A + RAG search |
+    | **Upload Data** | Add training data to improve LLM accuracy |
+    | **System Status** | Check Ollama model health and vector store |
+    """
+
+    st.markdown(nav_guide)
+
+
+elif page == "📸 Screenshot Analyzer":
+    from services.screenshot_analyzer import screenshot_analyzer
+    
+    st.markdown("<h1 class='main-header'>📸 Screenshot Analyzer</h1>", unsafe_allow_html=True)
+    
+    st.write("Upload a screenshot to analyze UI elements, identify actions, and detect potential bugs.")
+    
+    uploaded_file = st.file_uploader("Choose a screenshot", type=["png", "jpg", "jpeg"])
+    
+    if uploaded_file is not None:
+        # Save uploaded file temporarily
+        temp_path = Path(f"temp_{uploaded_file.name}")
+        with open(temp_path, "wb") as f:
+            f.write(uploaded_file.getbuffer())
+        
+        # Display screenshot
+        st.image(uploaded_file, caption="Uploaded Screenshot", use_container_width=True)
+        
+        # Analysis options
+        col1, col2 = st.columns(2)
+        with col1:
+            page_name = st.text_input("Page Name (optional)", "Page Analysis")
+        with col2:
+            analysis_type = st.selectbox(
+                "Analysis Type",
+                ["Comprehensive", "UI Elements", "Workflow", "Bug Detection"]
+            )
+        
+        if st.button("🔍 Analyze Screenshot", type="primary"):
+            with st.spinner("Analyzing screenshot with AI..."):
+                try:
+                    analysis_mapping = {
+                        "Comprehensive": "comprehensive",
+                        "UI Elements": "ui_elements",
+                        "Workflow": "workflow",
+                        "Bug Detection": "bugs"
+                    }
+                    
+                    result = screenshot_analyzer.analyze_screenshot(
+                        str(temp_path),
+                        analysis_type=analysis_mapping[analysis_type]
+                    )
+                    
+                    st.success("Analysis complete!")
+                    
+                    # Display results
+                    st.markdown("<h2 class='sub-header'>Analysis Results</h2>", unsafe_allow_html=True)
+                    st.markdown(result["analysis"])
+                    
+                    # Additional detailed analyses
+                    if analysis_type == "Comprehensive":
+                        with st.expander("🎯 Detailed UI Elements"):
+                            ui_result = screenshot_analyzer.extract_ui_elements(str(temp_path))
+                            st.markdown(ui_result["ui_elements"])
+                        
+                        with st.expander("⚡ User Actions"):
+                            actions_result = screenshot_analyzer.identify_page_actions(str(temp_path))
+                            st.markdown(actions_result["actions"])
+                        
+                        with st.expander("🐛 Potential Bugs"):
+                            bugs_result = screenshot_analyzer.detect_visual_bugs(str(temp_path))
+                            st.markdown(bugs_result["bugs_detected"])
+                    
+                except Exception as e:
+                    st.error(f"Error analyzing screenshot: {e}")
+                    logger.error(f"Screenshot analysis error: {e}")
+                finally:
+                    # Clean up temp file
+                    if temp_path.exists():
+                        temp_path.unlink()
+
+elif page == "✍️ Test Case Generator":
+    from services.test_case_generator import test_case_generator
+    
+    st.markdown("<h1 class='main-header'>✍️ Test Case Generator</h1>", unsafe_allow_html=True)
+    
+    st.write("Generate comprehensive test cases for your features.")
+    
+    # Input method selection
+    input_method = st.radio(
+        "Input Method",
+        ["Feature Description", "Screenshot-based"]
+    )
+    
+    if input_method == "Feature Description":
+        feature_description = st.text_area(
+            "Feature Description",
+            placeholder="Describe the feature to test (e.g., 'Patient registration form with fields for name, DOB, gender, and address')",
+            height=150
+        )
+        
+        test_types = st.multiselect(
+            "Test Types to Generate",
+            ["Positive", "Negative", "Edge Case"],
+            default=["Positive", "Negative"]
+        )
+        
+        use_rag = st.checkbox("Use RAG (retrieve similar test cases)", value=True)
+        
+        if st.button("✨ Generate Test Cases", type="primary"):
+            if feature_description:
+                with st.spinner("Generating test cases..."):
+                    try:
+                        test_types_lower = [t.lower().replace(" case", "") for t in test_types]
+                        
+                        results = test_case_generator.generate_test_cases(
+                            feature_description=feature_description,
+                            test_types=test_types_lower,
+                            use_rag=use_rag
+                        )
+                        
+                        st.success("Test cases generated!")
+                        
+                        # Display test cases by type
+                        for test_type in test_types_lower:
+                            if test_type in results["test_cases"]:
+                                st.markdown(f"<h3 class='sub-header'>{test_type.title()} Test Cases</h3>", unsafe_allow_html=True)
+                                st.markdown(results["test_cases"][test_type])
+                                st.divider()
+                        
+                    except Exception as e:
+                        st.error(f"Error generating test cases: {e}")
+                        logger.error(f"Test case generation error: {e}")
+            else:
+                st.warning("Please enter a feature description")
+    
+    else:  # Screenshot-based
+        uploaded_file = st.file_uploader("Upload Screenshot", type=["png", "jpg", "jpeg"])
+        page_name = st.text_input("Page Name", "Application Page")
+        
+        if uploaded_file is not None:
+            st.image(uploaded_file, caption="Screenshot", use_container_width=True)
+            
+            if st.button("✨ Generate Test Cases from Screenshot", type="primary"):
+                with st.spinner("Analyzing screenshot and generating test cases..."):
+                    try:
+                        temp_path = Path(f"temp_{uploaded_file.name}")
+                        with open(temp_path, "wb") as f:
+                            f.write(uploaded_file.getbuffer())
+                        
+                        results = test_case_generator.generate_from_screenshot(
+                            str(temp_path),
+                            page_name=page_name
+                        )
+                        
+                        st.success("Test cases generated!")
+                        
+                        with st.expander("📸 Screenshot Analysis"):
+                            st.markdown(results["screenshot_analysis"])
+                        
+                        st.markdown("<h3 class='sub-header'>Generated Test Cases</h3>", unsafe_allow_html=True)
+                        st.markdown(results["test_cases"])
+                        
+                        if temp_path.exists():
+                            temp_path.unlink()
+                        
+                    except Exception as e:
+                        st.error(f"Error: {e}")
+                        logger.error(f"Error: {e}")
+
+elif page == "🐛 Bug Analyzer":
+    from services.bug_analyzer import bug_analyzer
+    
+    st.markdown("<h1 class='main-header'>🐛 Bug Analyzer</h1>", unsafe_allow_html=True)
+    
+    analysis_mode = st.radio("Analysis Mode", ["Screenshot Analysis", "Bug Pattern Analysis", "Severity Assessment"])
+    
+    if analysis_mode == "Screenshot Analysis":
+        st.write("Upload a screenshot to detect visual bugs and defects.")
+        
+        uploaded_file = st.file_uploader("Upload Screenshot", type=["png", "jpg", "jpeg"])
+        page_name = st.text_input("Page Name", "Application Page")
+        
+        if uploaded_file is not None:
+            st.image(uploaded_file, caption="Screenshot", use_container_width=True)
+            
+            if st.button("🔍 Analyze for Bugs", type="primary"):
+                with st.spinner("Analyzing screenshot for bugs..."):
+                    try:
+                        temp_path = Path(f"temp_{uploaded_file.name}")
+                        with open(temp_path, "wb") as f:
+                            f.write(uploaded_file.getbuffer())
+                        
+                        results = bug_analyzer.analyze_screenshot_for_bugs(
+                            str(temp_path),
+                            page_name=page_name
+                        )
+                        
+                        st.success("Analysis complete!")
+                        
+                        st.markdown("<h3 class='sub-header'>Detailed Bug Analysis</h3>", unsafe_allow_html=True)
+                        st.markdown(results["detailed_analysis"])
+                        
+                        if results.get("similar_historical_bugs"):
+                            with st.expander("📊 Similar Historical Bugs"):
+                                for bug in results["similar_historical_bugs"]:
+                                    st.write(f"**Similarity:** {bug['similarity']:.2%}")
+                                    st.write(bug["document"][:300])
+                                    st.divider()
+                        
+                        if temp_path.exists():
+                            temp_path.unlink()
+                        
+                    except Exception as e:
+                        st.error(f"Error: {e}")
+    
+    elif analysis_mode == "Bug Pattern Analysis":
+        st.write("Analyze bug patterns and find similar historical issues.")
+        
+        bug_description = st.text_area(
+            "Bug Description",
+            placeholder="Describe the bug in detail...",
+            height=150
+        )
+        
+        include_root_cause = st.checkbox("Include Root Cause Analysis", value=True)
+        
+        if st.button("🔍 Analyze Bug Pattern", type="primary"):
+            if bug_description:
+                with st.spinner("Analyzing bug pattern..."):
+                    try:
+                        results = bug_analyzer.analyze_bug_pattern(
+                            bug_description,
+                            include_root_cause=include_root_cause
+                        )
+                        
+                        st.success("Analysis complete!")
+                        
+                        st.markdown("<h3 class='sub-header'>Pattern Analysis</h3>", unsafe_allow_html=True)
+                        st.markdown(results["pattern_analysis"])
+                        
+                        if include_root_cause:
+                            with st.expander("🔬 Root Cause Analysis"):
+                                st.markdown(results["root_cause_analysis"])
+                        
+                        if results.get("similar_bugs"):
+                            with st.expander("📊 Similar Historical Bugs"):
+                                for bug in results["similar_bugs"]:
+                                    st.write(f"**Collection:** {bug['collection']}")
+                                    st.write(f"**Similarity:** {bug['similarity']:.2%}")
+                                    st.write(bug["content"])
+                                    st.divider()
+                    
+                    except Exception as e:
+                        st.error(f"Error: {e}")
+            else:
+                st.warning("Please enter a bug description")
+    
+    else:  # Severity Assessment
+        st.write("Assess bug severity and priority.")
+        
+        bug_description = st.text_area("Bug Description", height=150)
+        
+        if st.button("📊 Assess Severity", type="primary"):
+            if bug_description:
+                with st.spinner("Assessing severity..."):
+                    try:
+                        results = bug_analyzer.assess_severity(bug_description)
+                        
+                        st.success("Assessment complete!")
+                        st.markdown(results["assessment"])
+                    
+                    except Exception as e:
+                        st.error(f"Error: {e}")
+            else:
+                st.warning("Please enter a bug description")
+
+elif page == "🔄 Workflow Extractor":
+    from services.workflow_extractor import workflow_extractor
+    
+    st.markdown("<h1 class='main-header'>🔄 Workflow Extractor</h1>", unsafe_allow_html=True)
+    
+    extraction_mode = st.radio("Extraction Mode", ["Single Screenshot", "Context-based Query"])
+    
+    if extraction_mode == "Single Screenshot":
+        uploaded_file = st.file_uploader("Upload Screenshot", type=["png", "jpg", "jpeg"])
+        page_name = st.text_input("Page Name", "Application Page")
+        
+        if uploaded_file is not None:
+            st.image(uploaded_file, caption="Screenshot", use_container_width=True)
+            
+            if st.button("🔄 Extract Workflows", type="primary"):
+                with st.spinner("Extracting workflows..."):
+                    try:
+                        temp_path = Path(f"temp_{uploaded_file.name}")
+                        with open(temp_path, "wb") as f:
+                            f.write(uploaded_file.getbuffer())
+                        
+                        results = workflow_extractor.extract_from_screenshot(
+                            str(temp_path),
+                            page_name=page_name
+                        )
+                        
+                        st.success("Workflows extracted!")
+                        st.markdown(results["workflows"])
+                        
+                        if temp_path.exists():
+                            temp_path.unlink()
+                    
+                    except Exception as e:
+                        st.error(f"Error: {e}")
+    
+    else:  # Context-based
+        query = st.text_input("Workflow Query", placeholder="e.g., 'patient registration workflow'")
+        
+        if st.button("🔍 Search Workflows", type="primary"):
+            if query:
+                with st.spinner("Searching knowledge base..."):
+                    try:
+                        results = workflow_extractor.extract_from_context(query)
+                        
+                        st.success("Workflows found!")
+                        st.markdown(results["workflows"])
+                        
+                        if results.get("sources"):
+                            with st.expander("📚 Sources"):
+                                for src in results["sources"][:3]:
+                                    st.write(f"**Collection:** {src['collection']}")
+                                    st.write(f"**Similarity:** {src['similarity']:.2%}")
+                                    st.write(src["document"][:200])
+                                    st.divider()
+                    
+                    except Exception as e:
+                        st.error(f"Error: {e}")
+            else:
+                st.warning("Please enter a workflow query")
+
+elif page == "💬 Chat Assistant":
+    from core.rag_pipeline import rag_pipeline
+    
+    st.markdown("<h1 class='main-header'>💬 Chat Assistant</h1>", unsafe_allow_html=True)
+    
+    st.write("Ask questions about your application, test cases, or bugs.")
+    
+    # Initialize chat history
+    if "messages" not in st.session_state:
+        st.session_state.messages = []
+    
+    # Display chat history
+    for message in st.session_state.messages:
+        with st.chat_message(message["role"]):
+            st.markdown(message["content"])
+    
+    # Chat input
+    if prompt := st.chat_input("Ask a question..."):
+        # Add user message
+        st.session_state.messages.append({"role": "user", "content": prompt})
+        with st.chat_message("user"):
+            st.markdown(prompt)
+        
+        # Get AI response
+        with st.chat_message("assistant"):
+            with st.spinner("Thinking..."):
+                try:
+                    response = rag_pipeline.query(prompt)
+                    
+                    st.markdown(response["answer"])
+                    
+                    if response.get("sources"):
+                        with st.expander("📚 Sources"):
+                            for src in response["sources"][:3]:
+                                st.write(f"**Collection:** {src['collection']}")
+                                st.write(f"**Similarity:** {src['similarity']:.2%}")
+                                st.write(src["document"][:200])
+                                st.divider()
+                    
+                    # Add assistant response
+                    st.session_state.messages.append({
+                        "role": "assistant",
+                        "content": response["answer"]
+                    })
+                
+                except Exception as e:
+                    error_msg = f"Error: {e}"
+                    st.error(error_msg)
+                    st.session_state.messages.append({
+                        "role": "assistant",
+                        "content": error_msg
+                    })
+
+elif page == "📤 Upload Data":
+    st.markdown("<h1 class='main-header'>📤 Upload Training Data</h1>", unsafe_allow_html=True)
+    
+    st.write("Upload additional screenshots, test cases, or Jira tickets to enhance the AI's knowledge base.")
+    
+    upload_type = st.selectbox("Data Type", ["Screenshots", "Test Cases (JSON)", "Jira Tickets (JSON)"])
+    
+    if upload_type == "Screenshots":
+        uploaded_files = st.file_uploader("Upload Screenshots", type=["png", "jpg", "jpeg"], accept_multiple_files=True)
+        
+        if uploaded_files and st.button("💾 Upload and Process", type="primary"):
+            with st.spinner(f"Processing {len(uploaded_files)} screenshots..."):
+                try:
+                    from training.ingest_screenshots import ingest_screenshots
+                    from services.screenshot_analyzer import screenshot_analyzer
+                    from core.vector_store import vector_store
+                    
+                    # Save files and process
+                    screenshots_dir = Path("data/screenshots")
+                    screenshots_dir.mkdir(parents=True, exist_ok=True)
+                    
+                    for uploaded_file in uploaded_files:
+                        file_path = screenshots_dir / uploaded_file.name
+                        with open(file_path, "wb") as f:
+                            f.write(uploaded_file.getbuffer())
+                    
+                    # Ingest
+                    result = ingest_screenshots()
+                    
+                    if result["success"]:
+                        st.success(f"✅ Successfully processed {result['count']} screenshots!")
+                    else:
+                        st.warning("Some issues occurred during processing")
+                
+                except Exception as e:
+                    st.error(f"Error: {e}")
+    
+    elif upload_type in ["Test Cases (JSON)", "Jira Tickets (JSON)"]:
+        uploaded_file = st.file_uploader("Upload JSON File", type=["json"])
+        
+        if uploaded_file and st.button("💾 Upload and Process", type="primary"):
+            with st.spinner("Processing data..."):
+                try:
+                    if "Test Cases" in upload_type:
+                        from training.ingest_testcases import ingest_test_cases
+                        
+                        # Save file
+                        file_path = Path("data/test_cases") / uploaded_file.name
+                        file_path.parent.mkdir(parents=True, exist_ok=True)
+                        with open(file_path, "wb") as f:
+                            f.write(uploaded_file.getbuffer())
+                        
+                        result = ingest_test_cases()
+                    else:
+                        from training.ingest_jira import ingest_jira_tickets
+                        
+                        # Save file
+                        file_path = Path("data/jira_tickets") / uploaded_file.name
+                        file_path.parent.mkdir(parents=True, exist_ok=True)
+                        with open(file_path, "wb") as f:
+                            f.write(uploaded_file.getbuffer())
+                        
+                        result = ingest_jira_tickets()
+                    
+                    if result["success"]:
+                        st.success(f"✅ Successfully processed {result['count']} items!")
+                
+                except Exception as e:
+                    st.error(f"Error: {e}")
+
+elif page == "⚙️ System Status":
+    from core.ollama_client import ollama_client
+    from core.vector_store import vector_store
+    
+    st.markdown("<h1 class='main-header'>⚙️ System Status</h1>", unsafe_allow_html=True)
+    
+    # Ollama Models Status
+    st.markdown("<h3 class='sub-header'>🦙 Ollama Models</h3>", unsafe_allow_html=True)
+    
+    try:
+        model_status = ollama_client.check_models()
+        
+        col1, col2, col3 = st.columns(3)
+        
+        with col1:
+            status_icon = "✅" if model_status["vision"] else "❌"
+            st.metric("Vision Model", f"{status_icon} {ollama_client.vision_model}")
+        
+        with col2:
+            status_icon = "✅" if model_status["text"] else "❌"
+            st.metric("Text Model", f"{status_icon} {ollama_client.text_model}")
+        
+        with col3:
+            status_icon = "✅" if model_status["embed"] else "❌"
+            st.metric("Embed Model", f"{status_icon} {ollama_client.embed_model}")
+        
+        if model_status["all_available"]:
+            st.success("✅ All Ollama models are available and ready!")
+        else:
+            st.error("❌ Some Ollama models are missing. Please pull required models.")
+    
+    except Exception as e:
+        st.error(f"Error checking Ollama status: {e}")
+    
+    # Vector Store Status
+    st.markdown("<h3 class='sub-header'>📊 Vector Store Collections</h3>", unsafe_allow_html=True)
+    
+    try:
+        collections = ["screenshots", "test_cases", "jira_tickets", "requirements"]
+        
+        col1, col2, col3, col4 = st.columns(4)
+        
+        for idx, collection in enumerate(collections):
+            stats = vector_store.get_collection_stats(collection)
+            
+            with [col1, col2, col3, col4][idx]:
+                st.metric(
+                    collection.replace("_", " ").title(),
+                    stats["count"],
+                    "documents"
+                )
+    
+    except Exception as e:
+        st.error(f"Error checking vector store: {e}")
+    
+    # System Information
+    st.markdown("<h3 class='sub-header'>ℹ️ System Information</h3>", unsafe_allow_html=True)
+    
+    st.write(f"**Application Name:** {settings.app_name}")
+    st.write(f"**Version:** {settings.app_version}")
+    st.write(f"**Ollama URL:** {settings.ollama_base_url}")
+    st.write(f"**ChromaDB Path:** {settings.chroma_persist_dir}")
+
