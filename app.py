@@ -528,7 +528,7 @@ if page == "🏠 Home":
     | **Workflow Extractor** | Convert screenshots into step-by-step workflows |
     | **Chat Assistant** | AI-powered Q&A + RAG search |
     | **Upload Data** | Add training data to improve LLM accuracy |
-    | **System Status** | Check Ollama model health and vector store |
+    | **System Status** | Check Claude API health and vector store |
     """
 
     st.markdown(nav_guide)
@@ -985,38 +985,38 @@ elif page == "📤 Upload Data":
                     st.error(f"Error: {e}")
 
 elif page == "⚙️ System Status":
-    from core.ollama_client import ollama_client
+    from core.claude_client import claude_client
     from core.vector_store import vector_store
-    
+
     st.markdown("<h1 class='main-header'>⚙️ System Status</h1>", unsafe_allow_html=True)
-    
-    # Ollama Models Status
-    st.markdown("<h3 class='sub-header'>🦙 Ollama Models</h3>", unsafe_allow_html=True)
-    
+
+    # Claude API and Embedding Model Status
+    st.markdown("<h3 class='sub-header'>🤖 AI Models</h3>", unsafe_allow_html=True)
+
     try:
-        model_status = ollama_client.check_models()
-        
+        model_status = claude_client.check_models()
+
         col1, col2, col3 = st.columns(3)
-        
+
         with col1:
             status_icon = "✅" if model_status["vision"] else "❌"
-            st.metric("Vision Model", f"{status_icon} {ollama_client.vision_model}")
-        
+            st.metric("Vision Model", f"{status_icon} {claude_client.vision_model}")
+
         with col2:
             status_icon = "✅" if model_status["text"] else "❌"
-            st.metric("Text Model", f"{status_icon} {ollama_client.text_model}")
-        
+            st.metric("Text Model", f"{status_icon} {claude_client.text_model}")
+
         with col3:
             status_icon = "✅" if model_status["embed"] else "❌"
-            st.metric("Embed Model", f"{status_icon} {ollama_client.embed_model}")
-        
+            st.metric("Embed Model", f"{status_icon} {claude_client.embed_model}")
+
         if model_status["all_available"]:
-            st.success("✅ All Ollama models are available and ready!")
+            st.success("✅ Claude API and embedding model are available and ready!")
         else:
-            st.error("❌ Some Ollama models are missing. Please pull required models.")
-    
+            st.error("❌ Claude API or embedding model unavailable. Check ANTHROPIC_API_KEY in .env.")
+
     except Exception as e:
-        st.error(f"Error checking Ollama status: {e}")
+        st.error(f"Error checking model status: {e}")
     
     # Vector Store Status
     st.markdown("<h3 class='sub-header'>📊 Vector Store Collections</h3>", unsafe_allow_html=True)
@@ -1044,6 +1044,7 @@ elif page == "⚙️ System Status":
     
     st.write(f"**Application Name:** {settings.app_name}")
     st.write(f"**Version:** {settings.app_version}")
-    st.write(f"**Ollama URL:** {settings.ollama_base_url}")
+    st.write(f"**Claude Model:** {settings.claude_model}")
+    st.write(f"**Embedding Model:** {settings.embed_model}")
     st.write(f"**ChromaDB Path:** {settings.chroma_persist_dir}")
 

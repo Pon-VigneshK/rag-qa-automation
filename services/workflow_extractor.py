@@ -1,6 +1,6 @@
 """Workflow extraction service."""
 from typing import Dict, Any, List, Optional
-from core.ollama_client import ollama_client
+from core.claude_client import claude_client
 from core.rag_pipeline import rag_pipeline
 from services.screenshot_analyzer import screenshot_analyzer
 from prompts.workflow_prompts import *
@@ -14,7 +14,7 @@ class WorkflowExtractor:
     
     def __init__(self):
         """Initialize workflow extractor."""
-        self.ollama = ollama_client
+        self.llm = claude_client
         self.rag = rag_pipeline
         self.screenshot_analyzer = screenshot_analyzer
         logger.info("Initialized WorkflowExtractor")
@@ -45,7 +45,7 @@ class WorkflowExtractor:
         )
         
         # Extract workflows
-        workflows = self.ollama.generate_text(
+        workflows = self.llm.generate_text(
             prompt=prompt,
             system_prompt=WORKFLOW_SYSTEM_PROMPT,
             max_tokens=2500
@@ -99,7 +99,7 @@ class WorkflowExtractor:
             screenshots_analysis=combined_analysis
         )
         
-        workflow = self.ollama.generate_text(
+        workflow = self.llm.generate_text(
             prompt=prompt,
             system_prompt=WORKFLOW_SYSTEM_PROMPT,
             max_tokens=3000
@@ -136,7 +136,7 @@ class WorkflowExtractor:
             query=query
         )
         
-        workflows = self.ollama.generate_text(
+        workflows = self.llm.generate_text(
             prompt=prompt,
             system_prompt=WORKFLOW_SYSTEM_PROMPT,
             max_tokens=2500
@@ -164,7 +164,7 @@ class WorkflowExtractor:
             workflow_description=workflow_description
         )
         
-        diagram = self.ollama.generate_text(
+        diagram = self.llm.generate_text(
             prompt=prompt,
             system_prompt=WORKFLOW_SYSTEM_PROMPT,
             max_tokens=1500

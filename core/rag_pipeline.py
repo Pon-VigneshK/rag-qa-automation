@@ -3,8 +3,8 @@
 from typing import List, Dict, Any, Optional
 # Import vector store for document retrieval
 from core.vector_store import vector_store
-# Import ollama client for text generation
-from core.ollama_client import ollama_client
+# Import Claude client for text generation
+from core.claude_client import claude_client
 # Import settings configuration
 from config.settings import settings
 # Import logger utility
@@ -21,7 +21,7 @@ class RAGPipeline:
     def __init__(self):
         """Initialize RAG pipeline."""
         self.vector_store = vector_store
-        self.ollama = ollama_client
+        self.llm = claude_client
         self.top_k = settings.top_k_results
         self.similarity_threshold = settings.similarity_threshold
         
@@ -146,11 +146,10 @@ Provide a detailed and accurate answer based on the context. If the context does
             system_prompt = "You are a helpful QA engineering assistant with expertise in software testing, test case creation, and bug analysis. Provide clear, actionable responses."
         
         # Generate response
-        response = self.ollama.generate_text(
+        response = self.llm.generate_text(
             prompt=prompt,
             system_prompt=system_prompt,
-            max_tokens=settings.max_tokens,
-            temperature=settings.temperature
+            max_tokens=settings.max_tokens
         )
         
         return response
@@ -223,7 +222,7 @@ Provide a detailed and accurate answer based on the context. If the context does
             return self.query(user_message, collections)
         else:
             # Direct LLM response
-            answer = self.ollama.chat(messages)
+            answer = self.llm.chat(messages)
             return {
                 "query": user_message,
                 "answer": answer,

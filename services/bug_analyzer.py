@@ -1,6 +1,6 @@
 """Bug analysis and defect detection service."""
 from typing import Dict, Any, Optional
-from core.ollama_client import ollama_client
+from core.claude_client import claude_client
 from core.rag_pipeline import rag_pipeline
 from services.screenshot_analyzer import screenshot_analyzer
 from prompts.bug_prompts import *
@@ -14,7 +14,7 @@ class BugAnalyzer:
     
     def __init__(self):
         """Initialize bug analyzer."""
-        self.ollama = ollama_client
+        self.llm = claude_client
         self.rag = rag_pipeline
         self.screenshot_analyzer = screenshot_analyzer
         logger.info("Initialized BugAnalyzer")
@@ -59,7 +59,7 @@ class BugAnalyzer:
         if context.get("context_text"):
             prompt += f"\n\nHistorical similar bugs:\n{context['context_text']}"
         
-        detailed_analysis = self.ollama.generate_text(
+        detailed_analysis = self.llm.generate_text(
             prompt=prompt,
             system_prompt=BUG_ANALYSIS_SYSTEM_PROMPT,
             max_tokens=2500
@@ -102,7 +102,7 @@ class BugAnalyzer:
             context=context.get("context_text", "No similar bugs found in knowledge base.")
         )
         
-        pattern_analysis = self.ollama.generate_text(
+        pattern_analysis = self.llm.generate_text(
             prompt=prompt,
             system_prompt=BUG_ANALYSIS_SYSTEM_PROMPT,
             max_tokens=2500
@@ -153,7 +153,7 @@ class BugAnalyzer:
             app_context=app_context if app_context else "Healthcare EHR system"
         )
         
-        assessment = self.ollama.generate_text(
+        assessment = self.llm.generate_text(
             prompt=prompt,
             system_prompt=BUG_ANALYSIS_SYSTEM_PROMPT,
             max_tokens=1500
@@ -195,7 +195,7 @@ class BugAnalyzer:
         if context.get("context_text"):
             prompt += f"\n\nExisting related test cases:\n{context['context_text']}"
         
-        recommendations = self.ollama.generate_text(
+        recommendations = self.llm.generate_text(
             prompt=prompt,
             system_prompt=BUG_ANALYSIS_SYSTEM_PROMPT,
             max_tokens=2500
@@ -219,7 +219,7 @@ class BugAnalyzer:
             historical_context=historical_context
         )
         
-        return self.ollama.generate_text(
+        return self.llm.generate_text(
             prompt=prompt,
             system_prompt=BUG_ANALYSIS_SYSTEM_PROMPT,
             max_tokens=2000

@@ -12,8 +12,8 @@ from training.ingest_testcases import ingest_test_cases
 from training.ingest_jira import ingest_jira_tickets
 # Import logger utility
 from utils.logger import get_logger
-# Import Ollama client to check prerequisites
-from core.ollama_client import ollama_client
+# Import Claude client to check prerequisites
+from core.claude_client import claude_client
 
 # Get logger instance for this module
 logger = get_logger(__name__)
@@ -25,27 +25,25 @@ def check_prerequisites():
     # Log prerequisite check
     logger.info("Checking prerequisites...")
     
-    # Check if all required Ollama models are available
-    model_status = ollama_client.check_models()
-    
+    # Check that the Claude API and the local embedding model are available
+    model_status = claude_client.check_models()
+
     # If not all models are available, log detailed errors
     if not model_status["all_available"]:
         # Log error message
-        logger.error("Not all required Ollama models are available!")
+        logger.error("Not all required models are available!")
         # Log individual model statuses
-        logger.error(f"Vision model ({ollama_client.vision_model}): {model_status['vision']}")
-        logger.error(f"Text model ({ollama_client.text_model}): {model_status['text']}")
-        logger.error(f"Embed model ({ollama_client.embed_model}): {model_status['embed']}")
-        # Log instructions for pulling models
-        logger.error("\nPlease ensure all models are pulled:")
-        logger.error(f"  ollama pull {ollama_client.vision_model}")
-        logger.error(f"  ollama pull {ollama_client.text_model}")
-        logger.error(f"  ollama pull {ollama_client.embed_model}")
+        logger.error(f"Claude model ({claude_client.text_model}): {model_status['text']}")
+        logger.error(f"Embed model ({claude_client.embed_model}): {model_status['embed']}")
+        # Log instructions for fixing the setup
+        logger.error("\nPlease check your setup:")
+        logger.error("  - Set ANTHROPIC_API_KEY in .env (get a key at platform.claude.com)")
+        logger.error("  - Install embeddings: pip install sentence-transformers")
         # Return failure
         return False
-    
+
     # Log success message
-    logger.info("✓ All Ollama models are available")
+    logger.info("✓ Claude API and embedding model are available")
     
     # Check if data directories exist
     data_dirs = ["data/test_cases", "data/jira_tickets"]
