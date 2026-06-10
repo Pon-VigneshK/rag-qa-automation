@@ -2,9 +2,9 @@
 
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/streamlit-1.29-red)](https://streamlit.io/)
-[![Ollama](https://img.shields.io/badge/ollama-local-green)](https://ollama.ai/)
+[![Claude](https://img.shields.io/badge/claude-api-green)](https://platform.claude.com/)
 
-An AI-powered Quality Engineering system for automated test case creation, bug analysis, and workflow extraction using **local LLMs** via Ollama, RAG with ChromaDB, and LangChain orchestration.
+An AI-powered Quality Engineering system for automated test case creation, bug analysis, and workflow extraction using the **Claude API** (Anthropic), RAG with ChromaDB, local sentence-transformers embeddings, and LangChain orchestration.
 
 ![System Architecture](docs/architecture_diagram.png)
 
@@ -20,8 +20,8 @@ This Project provides an intelligent QA assistant that acts like a real manual t
 
 ### Key Features
 
-✅ **100% Local & Offline** - All processing runs locally, perfect for healthcare and secure environments  
-✅ **Multi-Model AI** - Leverages Llama 3.2 Vision, Llama 3.1, and nomic-embed-text  
+✅ **Frontier-Model AI** - Claude handles both text generation and screenshot (vision) analysis  
+✅ **No GPU Required** - Inference runs in the cloud; only lightweight embeddings run locally  
 ✅ **RAG Integration** - Retrieval Augmented Generation with ChromaDB vector store  
 ✅ **Production-Ready WebUI** - Beautiful Streamlit interface with 8 specialized pages  
 ✅ **Healthcare Demo** - Pre-configured with OpenMRS EHR training data  
@@ -42,18 +42,17 @@ graph TB
     Services --> WE[Workflow Extractor]
     
     RAG --> VS[ChromaDB Vector Store]
-    SA --> Vision[Llama 3.2 Vision]
-    TCG --> Text[Llama 3.1]
+    SA --> Vision[Claude Vision]
+    TCG --> Text[Claude Text]
     BA --> Text
     WE --> Text
     
-    RAG --> Embed[nomic-embed-text]
+    RAG --> Embed[sentence-transformers<br/>local embeddings]
     
     VS --> Collections[(Screenshots<br/>Test Cases<br/>Jira Tickets<br/>Requirements)]
     
-    Vision --> Ollama[Ollama Server]
-    Text --> Ollama
-    Embed --> Ollama
+    Vision --> Claude[Claude API]
+    Text --> Claude
 ```
 
 ---
@@ -67,25 +66,19 @@ graph TB
    python --version  # Should be 3.10 or higher
    ```
 
-2. **Ollama** with required models:
-   ```bash
-   # Install Ollama
-   # Windows: Download from https://ollama.ai/
-   
-   # Pull required models
-   ollama pull llama3.2-vision:latest
-   ollama pull llama3.1:latest
-   ollama pull nomic-embed-text:latest
-   
-   # Verify models are installed
-   ollama list
-   ```
+2. **Claude API key** from [platform.claude.com](https://platform.claude.com/):
+   - Create an account and generate an API key
+   - Set it as `ANTHROPIC_API_KEY` in the `.env` file
+   - Note: a claude.ai Pro/Max subscription is *not* API access — you need an API key with credits
 
 ### Hardware Requirements
 
-- **RAM**: 16GB minimum (32GB recommended for simultaneous model usage)
-- **Disk Space**: 20GB for models and data
-- **GPU**: Optional but improves performance (NVIDIA GPU with CUDA support)
+LLM inference runs on Anthropic's cloud, so no GPU is needed:
+
+- **RAM**: 8GB (16GB comfortable)
+- **CPU**: Any modern 4-core processor
+- **Disk Space**: ~5GB for dependencies, the embedding model, and data
+- **Network**: Internet connection required (all generation/vision calls go to the Claude API)
 
 ---
 
@@ -115,16 +108,15 @@ python -m venv venv
 pip install -r requirements.txt
 ```
 
-### 4. Verify Ollama Models
+### 4. Configure the API Key
 
-```powershell
-ollama list
+Edit `.env` and set your Claude API key:
+
+```env
+ANTHROPIC_API_KEY=sk-ant-...
 ```
 
-You should see:
-- `llama3.2-vision:latest`
-- `llama3.1:latest`
-- `nomic-embed-text:latest`
+The local embedding model (`all-MiniLM-L6-v2`, ~90MB) downloads automatically from Hugging Face on first run.
 
 ---
 
@@ -147,7 +139,7 @@ python training/train_model.py
 ```
 
 This will:
-1. ✅ Verify Ollama models are available
+1. ✅ Verify the Claude API and embedding model are available
 2. 📋 Ingest 10 sample test cases
 3. 🐛 Ingest 10 sample Jira tickets
 4. 📸 Ingest any screenshots in `data/screenshots/`
@@ -261,7 +253,7 @@ Generates:
 - Real-time ingestion into vector store
 
 #### 7. ⚙️ System Status
-- Check Ollama model availability
+- Check Claude API availability
 - View vector store statistics
 - Verify system health
 
@@ -280,7 +272,7 @@ c:/Users/Admin/Documents/poc/
 │   └── settings.py                # Centralized configuration
 │
 ├── core/
-│   ├── ollama_client.py          # Ollama integration
+│   ├── claude_client.py          # Claude API integration
 │   ├── vector_store.py           # ChromaDB management
 │   ├── embeddings.py             # Embedding wrapper
 │   └── rag_pipeline.py           # RAG orchestration
@@ -320,59 +312,51 @@ c:/Users/Admin/Documents/poc/
 Edit `.env` file to customize:
 
 ```env
-# Ollama Configuration
-OLLAMA_BASE_URL=http://localhost:11434
-OLLAMA_VISION_MODEL=llama3.2-vision:latest
-OLLAMA_TEXT_MODEL=llama3.1:latest
-OLLAMA_EMBED_MODEL=nomic-embed-text:latest
+# Claude API Configuration
+ANTHROPIC_API_KEY=sk-ant-...
+CLAUDE_MODEL=claude-opus-4-8
+
+# Embeddings (local, runs on CPU)
+EMBED_MODEL=all-MiniLM-L6-v2
 
 # RAG Settings
 TOP_K_RESULTS=5
 SIMILARITY_THRESHOLD=0.7
 
 # LLM Settings
-MAX_TOKENS=2048
-TEMPERATURE=0.7
+MAX_TOKENS=8192
 ```
+
+**Model options** (set `CLAUDE_MODEL`): `claude-opus-4-8` (most capable, default), `claude-sonnet-4-6` (faster/cheaper), `claude-haiku-4-5` (fastest, simple tasks).
 
 ---
 
 ## 🔧 Troubleshooting
 
-### Ollama Connection Issues
+### Claude API Authentication Issues
 
-**Problem**: "Connection refused" error
-
-**Solution**:
-```powershell
-# Check if Ollama is running
-ollama list
-
-# If not running, start Ollama service
-# (Ollama usually starts automatically on Windows)
-```
-
-### Model Not Found
-
-**Problem**: "Model not found" error
+**Problem**: "authentication_error" or 401 errors
 
 **Solution**:
-```powershell
-# Pull missing models
-ollama pull llama3.2-vision:latest
-ollama pull llama3.1:latest
-ollama pull nomic-embed-text:latest
-```
+1. Verify `ANTHROPIC_API_KEY` is set correctly in `.env`
+2. Check the key is active and has credits at [platform.claude.com](https://platform.claude.com/)
 
-### Out of Memory Errors
+### Rate Limit Errors
 
-**Problem**: System crashes or freezes
+**Problem**: "rate_limit_error" or 429 errors
 
 **Solutions**:
-1. Close other applications to free RAM
+1. The SDK retries automatically with backoff — transient 429s usually resolve on their own
 2. Process screenshots in smaller batches
-3. Reduce `MAX_TOKENS` in `.env`
-4. Use CPU instead of GPU temporarily
+3. Check your rate-limit tier in the Claude Console
+
+### Embedding Model Download Issues
+
+**Problem**: sentence-transformers fails to load the model
+
+**Solutions**:
+1. Ensure internet access for the first run (the model downloads from Hugging Face, then is cached)
+2. Reinstall: `pip install sentence-transformers`
 
 ### Import Errors
 
@@ -476,10 +460,10 @@ pip install -r requirements.txt
 
 ## 🔐 Security & Privacy
 
-- ✅ **100% Local Processing** - No data leaves your machine
-- ✅ **No Internet Required** - All models and processing are local
-- ✅ **HIPAA-Friendly** - Suitable for healthcare projects
+- ⚠️ **Cloud Inference** - Prompts and screenshots are sent to the Claude API for processing; review [Anthropic's data policies](https://www.anthropic.com/legal/privacy) before using with sensitive data
+- ✅ **Local Knowledge Base** - Embeddings and the ChromaDB vector store stay on your machine
 - ✅ **No Telemetry** - ChromaDB telemetry disabled
+- ✅ **API Key in .env** - Keep `.env` out of version control
 
 ---
 
@@ -498,14 +482,14 @@ Contributions welcome! Please:
 For issues or questions:
 - Check troubleshooting section above
 - Review logs in `logs/` directory
-- Check Ollama logs: `ollama logs`
+- Check API status: [status.anthropic.com](https://status.anthropic.com/)
 
 ---
 
 ## 🙏 Acknowledgments
 
-- **Ollama** - Local LLM runtime
-- **Meta** - Llama models
+- **Anthropic** - Claude models and API
+- **Hugging Face / sentence-transformers** - Local embedding models
 - **ChromaDB** - Vector database
 - **LangChain** - LLM orchestration framework
 - **Streamlit** - Web application framework
@@ -515,7 +499,7 @@ For issues or questions:
 
 ## 📚 Additional Resources
 
-- [Ollama Documentation](https://ollama.ai/docs)
+- [Claude API Documentation](https://platform.claude.com/docs)
 - [LangChain Documentation](https://python.langchain.com/)
 - [ChromaDB Documentation](https://docs.trychroma.com/)
 - [Streamlit Documentation](https://docs.streamlit.io/)
@@ -524,4 +508,4 @@ For issues or questions:
 
 **Built with ❤️ for Quality Engineers**
 
-*Making AI-powered testing accessible, local, and secure.*
+*Making AI-powered testing accessible and effective.*

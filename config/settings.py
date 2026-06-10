@@ -11,15 +11,14 @@ from typing import Optional
 class Settings(BaseSettings):
     """Application settings loaded from environment variables."""
     
-    # OLLAMA CONFIGURATION SECTION - Settings for Ollama LLM server
-    # Base URL for Ollama server (local instance running on port 11434)
-    ollama_base_url: str = Field(default="http://localhost:11434", alias="OLLAMA_BASE_URL")
-    # Vision model name for analyzing images and screenshots
-    ollama_vision_model: str = Field(default="llama3.2-vision", alias="OLLAMA_VISION_MODEL")
-    # Text generation model for generating content
-    ollama_text_model: str = Field(default="llama3.1", alias="OLLAMA_TEXT_MODEL")
-    # Embedding model for converting text to numerical vectors
-    ollama_embed_model: str = Field(default="nomic-embed-text", alias="OLLAMA_EMBED_MODEL")
+    # CLAUDE API CONFIGURATION SECTION - Settings for the Anthropic Claude API
+    # API key for the Claude API (create one at platform.claude.com); the SDK
+    # also reads the ANTHROPIC_API_KEY environment variable directly
+    anthropic_api_key: Optional[str] = Field(default=None, alias="ANTHROPIC_API_KEY")
+    # Claude model used for both text generation and screenshot (vision) analysis
+    claude_model: str = Field(default="claude-opus-4-8", alias="CLAUDE_MODEL")
+    # Local sentence-transformers model for converting text to numerical vectors
+    embed_model: str = Field(default="all-MiniLM-L6-v2", alias="EMBED_MODEL")
     
     # CHROMADB CONFIGURATION SECTION - Settings for vector database
     # Directory where ChromaDB stores vector embeddings persistently
@@ -62,10 +61,9 @@ class Settings(BaseSettings):
     chunk_overlap: int = Field(default=200, alias="CHUNK_OVERLAP")
     
     # LLM (LANGUAGE MODEL) GENERATION SETTINGS SECTION
-    # Maximum number of tokens to generate in a single response
-    max_tokens: int = Field(default=2048, alias="MAX_TOKENS")
-    # Temperature for sampling (0.0=deterministic, 1.0=creative)
-    temperature: float = Field(default=0.7, alias="TEMPERATURE")
+    # Maximum number of tokens to generate in a single response (includes
+    # the model's internal reasoning, so give it headroom)
+    max_tokens: int = Field(default=8192, alias="MAX_TOKENS")
     
     # Inner Config class to specify how Pydantic should read configuration
     class Config:

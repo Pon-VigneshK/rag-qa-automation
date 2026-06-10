@@ -1,6 +1,6 @@
 """Test case generation service."""
 from typing import Dict, Any, List, Optional
-from core.ollama_client import ollama_client
+from core.claude_client import claude_client
 from core.rag_pipeline import rag_pipeline
 from services.screenshot_analyzer import screenshot_analyzer
 from prompts.test_case_prompts import *
@@ -14,7 +14,7 @@ class TestCaseGenerator:
     
     def __init__(self):
         """Initialize test case generator."""
-        self.ollama = ollama_client
+        self.llm = claude_client
         self.rag = rag_pipeline
         self.screenshot_analyzer = screenshot_analyzer
         logger.info("Initialized TestCaseGenerator")
@@ -131,7 +131,7 @@ class TestCaseGenerator:
         
         prompt += "\n\n" + TEST_CASE_FORMAT_EXAMPLE
         
-        test_cases = self.ollama.generate_text(
+        test_cases = self.llm.generate_text(
             prompt=prompt,
             system_prompt=TEST_CASE_SYSTEM_PROMPT,
             max_tokens=3000
@@ -152,7 +152,7 @@ class TestCaseGenerator:
         )
         prompt += "\n\n" + TEST_CASE_FORMAT_EXAMPLE
         
-        return self.ollama.generate_text(
+        return self.llm.generate_text(
             prompt=prompt,
             system_prompt=TEST_CASE_SYSTEM_PROMPT,
             max_tokens=3000
@@ -166,7 +166,7 @@ class TestCaseGenerator:
         )
         prompt += "\n\n" + TEST_CASE_FORMAT_EXAMPLE
         
-        return self.ollama.generate_text(
+        return self.llm.generate_text(
             prompt=prompt,
             system_prompt=TEST_CASE_SYSTEM_PROMPT,
             max_tokens=3000
@@ -180,7 +180,7 @@ class TestCaseGenerator:
         )
         prompt += "\n\n" + TEST_CASE_FORMAT_EXAMPLE
         
-        return self.ollama.generate_text(
+        return self.llm.generate_text(
             prompt=prompt,
             system_prompt=TEST_CASE_SYSTEM_PROMPT,
             max_tokens=3000
