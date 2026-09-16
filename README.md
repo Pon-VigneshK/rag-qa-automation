@@ -26,7 +26,8 @@ This Project provides an intelligent QA assistant that acts like a real manual t
 ✅ **RAG Integration** - Retrieval Augmented Generation with ChromaDB vector store  
 ✅ **MCP tool access** - The assistant can query live databases and other systems while it answers  
 ✅ **MCP server** - Exposes its own capabilities to Claude Desktop, Cursor and other MCP clients  
-✅ **Production-Ready WebUI** - Streamlit interface with 9 specialized pages  
+✅ **Agentic QE pipeline** - Turns a Jira story into a validated pull request via a planner, four specialized agents, a tool layer and an AI validation loop  
+✅ **Production-Ready WebUI** - Streamlit interface with 11 specialized pages  
 ✅ **Healthcare Demo** - Pre-configured with OpenMRS EHR training data  
 
 ---
@@ -66,6 +67,34 @@ graph TB
     MCPServer[QE MCP Server] --> Services
     ClaudeDesktop[Claude Desktop / Cursor] --> MCPServer
 ```
+
+### The agentic QE pipeline
+
+On top of the assistant sits a pipeline that takes a feature request all the way to a
+pull request:
+
+```mermaid
+flowchart LR
+    Story[Jira Story] --> Planner[AI Planner Agent]
+    Planner --> Plan[Execution Plan]
+    Plan --> Agents[Test Design / Code / Regression / Review]
+    Knowledge[(Enterprise Knowledge Layer)] --> Planner
+    Knowledge --> Agents
+    Agents --> Tools[Tool Layer]
+    Tools --> Loop[AI Validation Loop]
+    Loop --> Gate{Gates pass?}
+    Gate -- No --> Fix[AI fixes failures] --> Loop
+    Gate -- Yes --> PR[Pull Request] --> Human[Engineer Review]
+```
+
+```bash
+python run_pipeline.py --title "Patient search by MRN" \
+  --description "As a clinician I can search by medical record number..." \
+  --ticket EHR-1423
+```
+
+Everything up to the pull request is automated; review and merge stay with people.
+Full documentation: [`docs/qe_pipeline.md`](docs/qe_pipeline.md).
 
 **Two directions of MCP integration:**
 
@@ -324,12 +353,22 @@ Generates:
 - Add new screenshots, test cases, or Jira tickets
 - Real-time ingestion into vector store
 
-#### 7. 🔌 MCP Tools
+#### 7. 🚀 QE Pipeline
+- Run a feature request end to end with live progress
+- See each agent's output, every tool call and every quality gate
+- Review the generated pull request description before anyone opens it
+
+#### 8. 📚 Knowledge Layer
+- Inspect the ten enterprise knowledge sources and their document counts
+- Ingest a directory into any source
+- Search across sources to see what the agents will find
+
+#### 9. 🔌 MCP Tools
 - Connect to the MCP servers declared in `config/mcp_servers.json`
 - Browse each server's tools and their input schemas
 - Invoke a tool by hand to check credentials and connectivity
 
-#### 8. ⚙️ System Status
+#### 10. ⚙️ System Status
 - Check Bedrock model access (and run a live invocation check)
 - List every model ID available to your account
 - View MCP server connection state and vector store statistics
@@ -360,6 +399,20 @@ rag-qa-automation/
 ├── mcp_server/
 │   └── qe_server.py              # MCP server exposing this system's capabilities
 │
+├── knowledge/
+│   └── enterprise_knowledge.py   # The ten knowledge sources the agents read
+│
+├── orchestration/                 # The agentic QE pipeline
+│   ├── pipeline.py               # End-to-end flow: plan -> agents -> validate -> PR
+│   ├── planner.py                # AI Planner Agent
+│   ├── validation.py             # AI validation loop and quality gates
+│   ├── models.py                 # Plans, tasks, results, gate reports, run records
+│   ├── config.py                 # Pipeline configuration
+│   ├── agents/                   # Test Design, Code, Regression, Review agents
+│   └── tools/                    # Test execution, Playwright, API, database, PR tools
+│
+├── run_pipeline.py                # CLI entry point for the pipeline
+│
 ├── services/
 │   ├── screenshot_analyzer.py    # Screenshot analysis
 │   ├── test_case_generator.py   # Test case generation
@@ -367,6 +420,7 @@ rag-qa-automation/
 │   └── bug_analyzer.py          # Bug analysis
 │
 ├── training/
+│   ├── ingest_knowledge.py      # Enterprise knowledge ingestion
 │   ├── ingest_screenshots.py    # Screenshot ingestion
 │   ├── ingest_testcases.py     # Test case ingestion
 │   ├── ingest_jira.py          # Jira ticket ingestion
@@ -419,7 +473,26 @@ MAX_TOKENS=8192
 TEMPERATURE=0.7
 ```
 
-See [`docs/mcp_integration.md`](docs/mcp_integration.md) for the MCP setup in full.
+The pipeline has its own configuration in `config/pipeline.json` - which test
+commands to run, which gates must pass, and where to write artifacts.
+
+See [`docs/mcp_integration.md`](docs/mcp_integration.md) for MCP setup and
+[`docs/qe_pipeline.md`](docs/qe_pipeline.md) for the pipeline in full.
+
+---
+
+## 🧪 Running the tests
+
+```bash
+pytest
+```
+
+68 tests covering the Bedrock request shaping, the MCP client against a live stdio
+server, the tool layer's guardrails, the knowledge layer's chunking and the full
+pipeline flow. **No test calls AWS** - the Bedrock runtime is replaced by a scripted
+stub, so the suite runs offline and costs nothing.
+
+The MCP tests are skipped automatically when the MCP SDK is not installed.
 
 ---
 

@@ -19,3 +19,6 @@ data/chroma_db/*
 .DS_Store
 .idea/
 .vscode/
+
+# Pipeline run records and generated patches
+data/pipeline_runs/

@@ -1,6 +1,6 @@
 """Configuration management for QE AI System."""
 # Import BaseSettings from pydantic_settings for configuration management
-from pydantic_settings import BaseSettings
+from pydantic_settings import BaseSettings, SettingsConfigDict
 # Import Field from pydantic for field definitions
 from pydantic import Field
 # Import Optional type hint for optional fields
@@ -97,16 +97,17 @@ class Settings(BaseSettings):
     # Sampling temperature (only sent when BEDROCK_USE_TEMPERATURE is true)
     temperature: float = Field(default=0.7, alias="TEMPERATURE")
 
-    # Inner Config class to control how settings are loaded
-    class Config:
+    # How settings are loaded
+    model_config = SettingsConfigDict(
         # Load values from a .env file in the project root
-        env_file = ".env"
+        env_file=".env",
         # Read the .env file as UTF-8
-        env_file_encoding = "utf-8"
+        env_file_encoding="utf-8",
         # Allow populating fields by their Python name as well as their alias
-        populate_by_name = True
+        populate_by_name=True,
         # Ignore unrelated environment variables instead of raising
-        extra = "ignore"
+        extra="ignore",
+    )
 
 
 # Create a single settings instance shared by the whole application

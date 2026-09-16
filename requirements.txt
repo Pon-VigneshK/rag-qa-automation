@@ -46,3 +46,6 @@ tqdm==4.66.1
 
 # JSON Processing
 orjson==3.9.10
+
+# Testing - also the default unit_tests quality gate in config/pipeline.json
+pytest==8.3.4

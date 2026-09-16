@@ -409,12 +409,14 @@ with st.sidebar:
         "Navigate",
         [
             "🏠 Home",
+            "🚀 QE Pipeline",
             "📸 Screenshot Analyzer",
             "✍️ Test Case Generator",
             "🐛 Bug Analyzer",
             "🔄 Workflow Extractor",
             "💬 Chat Assistant",
             "🔌 MCP Tools",
+            "📚 Knowledge Layer",
             "📤 Upload Data",
             "⚙️ System Status"
         ],
@@ -526,17 +528,282 @@ if page == "🏠 Home":
     nav_guide = """
     | Feature | Description |
     |---------|-------------|
+    | **QE Pipeline** | Run a Jira story end to end: plan, agents, tools, validation, pull request |
     | **Screenshot Analyzer** | Analyze UI screenshots for elements, actions, and bugs |
     | **Test Case Generator** | Generate positive, negative, edge, and regression tests |
     | **Bug Analyzer** | Intelligent defect detection and bug reasoning |
     | **Workflow Extractor** | Convert screenshots into step-by-step workflows |
     | **Chat Assistant** | AI-powered Q&A + RAG search |
     | **MCP Tools** | Connect MCP servers and call their tools directly |
+    | **Knowledge Layer** | Inspect and ingest the ten enterprise knowledge sources |
     | **Upload Data** | Add training data to improve LLM accuracy |
     | **System Status** | Check Bedrock model access, MCP servers and vector store |
     """
 
     st.markdown(nav_guide)
+
+
+elif page == "🚀 QE Pipeline":
+    from orchestration.models import FeatureRequest
+    from orchestration.pipeline import QEPipeline
+    from orchestration.config import pipeline_config
+    from orchestration.agents import describe_agents
+    from orchestration.tools import tool_registry
+
+    st.markdown("<h1 class='main-header'>🚀 QE Pipeline</h1>", unsafe_allow_html=True)
+
+    st.write(
+        "Run a feature request end to end: the planner breaks it into tasks, the "
+        "specialized agents carry them out using the tool layer, the validation loop "
+        "runs the quality gates and fixes what fails, and the run stops at a pull "
+        "request for you to review."
+    )
+
+    # Show what the pipeline is configured to do before anyone runs it
+    with st.expander("⚙️ Pipeline configuration", expanded=False):
+        col1, col2 = st.columns(2)
+        with col1:
+            st.write(f"**Workspace:** `{pipeline_config.workspace}`")
+            st.write(f"**Quality gates:** {', '.join(pipeline_config.gates())}")
+            st.write(f"**Fix attempts:** {pipeline_config.max_fix_attempts}")
+        with col2:
+            st.write(f"**Pull request mode:** {pipeline_config.pull_request['mode']}")
+            st.write(f"**Artifacts:** `{pipeline_config.artifacts_dir}`")
+        st.write("**Configured suites:**")
+        for suite in ["unit_tests", "api_tests", "playwright_tests", "lint"]:
+            command = pipeline_config.command(suite)
+            icon = "✅" if command else "⏭️"
+            st.write(f"{icon} `{suite}`: {' '.join(command) if command else 'not configured - will be skipped'}")
+        st.caption("Edit config/pipeline.json to change any of this.")
+
+    with st.expander("🤖 Agents and tools", expanded=False):
+        for agent in describe_agents():
+            st.write(f"**{agent['role']}** — knowledge: {', '.join(agent['knowledge'])}")
+            st.caption(f"tools: {', '.join(agent['tools'])}")
+        st.write(f"**Registered tools:** {', '.join(tool_registry.names())}")
+
+    # The feature request
+    st.markdown("<h3 class='sub-header'>Feature request</h3>", unsafe_allow_html=True)
+
+    col1, col2 = st.columns([3, 1])
+    with col1:
+        title = st.text_input("Title", placeholder="Patient search by medical record number")
+    with col2:
+        ticket = st.text_input("Ticket", placeholder="EHR-1423")
+
+    description = st.text_area(
+        "Description and acceptance criteria",
+        height=180,
+        placeholder=(
+            "As a clinician I can search for a patient by MRN so that I can open the "
+            "right chart quickly.\n\n"
+            "Acceptance criteria:\n"
+            "- An exact MRN match opens the patient chart directly\n"
+            "- An unknown MRN shows 'no patient found' rather than an empty list\n"
+            "- The search is audited"
+        ),
+    )
+
+    col1, col2, col3 = st.columns(3)
+    with col1:
+        design_only = st.checkbox(
+            "Design only",
+            help="Run planning and the agents, but skip the validation loop and pull request",
+        )
+    with col2:
+        make_pr = st.checkbox("Package a pull request", value=True, disabled=design_only)
+    with col3:
+        labels = st.text_input("Labels", placeholder="fhir, security")
+
+    if st.button("▶️ Run pipeline", type="primary", disabled=not title):
+        request = FeatureRequest(
+            title=title,
+            description=description,
+            ticket_key=ticket or None,
+            labels=[label.strip() for label in labels.split(",") if label.strip()],
+        )
+
+        # Render progress as the run proceeds
+        progress_box = st.container()
+        lines = []
+
+        def on_event(name, payload):
+            """Append a readable line for each pipeline event."""
+            if name == "plan_ready":
+                lines.append(f"📋 **Plan:** {payload['tasks']} task(s) — {payload.get('rationale', '')}")
+            elif name == "task_started":
+                lines.append(f"🤖 **{payload['agent']}** — {payload['description'][:120]}")
+            elif name == "task_completed":
+                extra = f", wrote {len(payload['artifacts'])} file(s)" if payload["artifacts"] else ""
+                lines.append(f"   ✅ done ({payload['tool_calls']} tool call(s){extra})")
+            elif name == "task_failed":
+                lines.append(f"   ❌ failed: {payload['error']}")
+            elif name == "task_skipped":
+                lines.append(f"   ⏭️ skipped — a dependency did not complete")
+            elif name == "validation_started":
+                lines.append(f"🔁 **Validation:** {', '.join(payload['gates'])}")
+            elif name == "validation_pass":
+                status = "passed" if payload["passed"] else "failed"
+                lines.append(f"   pass {payload['iteration']}: **{status}**")
+                for gate in payload["gates"]:
+                    icon = {"passed": "✅", "failed": "❌", "skipped": "⏭️", "error": "⚠️"}.get(gate["status"], "•")
+                    lines.append(f"      {icon} {gate['summary']}")
+            elif name == "gates_passed":
+                lines.append(f"✅ **All quality gates passed** after {payload['passes']} pass(es)")
+            elif name == "gates_failed":
+                lines.append(f"❌ **Quality gates failed:** {', '.join(payload['failing'])}")
+            elif name == "pull_request":
+                if payload.get("created"):
+                    lines.append(f"📦 **Pull request prepared** on `{payload['branch']}`")
+                else:
+                    lines.append(f"📦 No pull request: {payload.get('reason') or payload.get('error')}")
+            progress_box.markdown("\n\n".join(lines))
+
+        with st.spinner("Running the pipeline..."):
+            try:
+                run = QEPipeline().run(
+                    request,
+                    skip_validation=design_only,
+                    create_pull_request=make_pr and not design_only,
+                    on_event=on_event,
+                )
+                st.session_state.last_run = run
+            except Exception as e:
+                st.error(f"Pipeline failed: {e}")
+                st.session_state.last_run = None
+
+    # Show the result of the most recent run
+    run = st.session_state.get("last_run")
+    if run:
+        st.divider()
+
+        if run.succeeded:
+            st.success(f"Run `{run.id}` finished — awaiting engineer review")
+        else:
+            st.error(f"Run `{run.id}` stopped at stage: {run.stage.value}")
+
+        for error in run.errors:
+            st.warning(error)
+
+        # What each agent produced
+        st.markdown("<h3 class='sub-header'>Agent output</h3>", unsafe_allow_html=True)
+        for task in (run.plan.tasks if run.plan else []):
+            result = run.results.get(task.id)
+            icon = {"completed": "✅", "failed": "❌", "skipped": "⏭️", "pending": "⏳"}.get(task.status.value, "•")
+            with st.expander(f"{icon} {task.agent.value} — {task.description[:90]}"):
+                if result and result.output:
+                    st.markdown(result.output)
+                elif result and result.error:
+                    st.error(result.error)
+                else:
+                    st.write("No output — this task did not run.")
+
+                if result and result.tool_calls:
+                    st.caption(f"{len(result.tool_calls)} tool call(s)")
+                    for call in result.tool_calls:
+                        tool_icon = "✅" if call.status == "success" else "❌"
+                        st.write(f"{tool_icon} `{call.tool}`")
+                        st.code(json.dumps(call.arguments, indent=2, default=str)[:600], language="json")
+                        st.text(call.output[:1200])
+
+        # The gate results
+        if run.validations:
+            st.markdown("<h3 class='sub-header'>Quality gates</h3>", unsafe_allow_html=True)
+            final = run.validations[-1]
+            for gate in final.gates:
+                icon = {"passed": "✅", "failed": "❌", "skipped": "⏭️", "error": "⚠️"}.get(gate.status.value, "•")
+                st.write(f"{icon} **{gate.name}** — {gate.summary}")
+                if gate.blocking and gate.details:
+                    with st.expander(f"Output from {gate.name}"):
+                        st.code(gate.details[:4000])
+            if len(run.validations) > 1:
+                st.caption(f"Reached this state after {len(run.validations) - 1} fix cycle(s).")
+
+        # The packaged pull request
+        if run.pull_request and run.pull_request.get("created"):
+            st.markdown("<h3 class='sub-header'>Pull request</h3>", unsafe_allow_html=True)
+            st.write(f"**Branch:** `{run.pull_request['branch']}` onto `{run.pull_request['base_branch']}`")
+            st.write(f"**Patch:** `{run.pull_request['patch_file']}`")
+            st.write(f"**Changed files:** {', '.join(run.pull_request.get('changed_files', [])) or 'none'}")
+            with st.expander("Pull request description"):
+                st.markdown(QEPipeline().build_pr_description(run))
+            st.info("The pipeline stops here by design — a human reviews and merges.")
+
+
+elif page == "📚 Knowledge Layer":
+    from knowledge.enterprise_knowledge import enterprise_knowledge
+
+    st.markdown("<h1 class='main-header'>📚 Enterprise Knowledge Layer</h1>", unsafe_allow_html=True)
+
+    st.write(
+        "Everything the agents reason over. Each source is a separate collection, so a "
+        "task can search just the API specs or just the historical bugs instead of "
+        "everything at once."
+    )
+
+    # Current contents of every source
+    rows = enterprise_knowledge.stats()
+    total = sum(row["count"] for row in rows)
+
+    st.metric("Total documents indexed", total)
+
+    st.markdown("<h3 class='sub-header'>Sources</h3>", unsafe_allow_html=True)
+    for row in rows:
+        col1, col2, col3 = st.columns([2, 1, 3])
+        with col1:
+            icon = "🟢" if row["count"] else "⚪"
+            st.write(f"{icon} **{row['label']}**")
+            st.caption(f"`{row['key']}`")
+        with col2:
+            st.write(f"{row['count']} docs")
+        with col3:
+            st.caption(row["purpose"])
+            st.caption(f"from `{row['default_dir']}`")
+
+    # Ingest from disk
+    st.markdown("<h3 class='sub-header'>Ingest</h3>", unsafe_allow_html=True)
+    col1, col2 = st.columns([1, 2])
+    with col1:
+        source_key = st.selectbox("Source", sorted(enterprise_knowledge.sources))
+    with col2:
+        directory = st.text_input(
+            "Directory",
+            value=enterprise_knowledge.get_source(source_key).default_dir,
+            help="Point this at the real repository for the code sources",
+        )
+
+    if st.button("📥 Ingest directory"):
+        with st.spinner(f"Reading {directory}..."):
+            try:
+                result = enterprise_knowledge.ingest_directory(source_key, directory)
+                if result.get("error"):
+                    st.warning(f"{result['error']}: {result['directory']}")
+                else:
+                    st.success(f"Ingested {result['files']} file(s) as {result['chunks']} chunk(s)")
+                for skipped in result.get("skipped", []):
+                    st.caption(f"skipped {skipped}")
+            except Exception as e:
+                st.error(f"Ingestion failed: {e}")
+
+    # Search across the layer
+    st.markdown("<h3 class='sub-header'>Search</h3>", unsafe_allow_html=True)
+    query = st.text_input("Query", placeholder="patient MRN validation rules")
+    selected = st.multiselect(
+        "Limit to sources",
+        sorted(enterprise_knowledge.sources),
+        help="Leave empty to search every source",
+    )
+
+    if query:
+        with st.spinner("Searching..."):
+            hits = enterprise_knowledge.search(query, selected or None)
+
+        if not hits:
+            st.info("No matches above the similarity threshold.")
+        for hit in hits[:20]:
+            origin = hit["metadata"].get("file_path") or hit["metadata"].get("file_name", "")
+            with st.expander(f"{hit['source']} — {hit['similarity']:.0%} — {origin}"):
+                st.text(hit["document"][:3000])
 
 
 elif page == "📸 Screenshot Analyzer":

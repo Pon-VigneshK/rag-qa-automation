@@ -1,0 +1,24 @@
+{
+  "_comment": "Pipeline configuration. 'workspace' is the repository the agents test and change. A suite with an empty command is skipped rather than failed, so set only the ones your project has.",
+  "workspace": ".",
+  "commands": {
+    "unit_tests": ["python", "-m", "pytest", "-q"],
+    "api_tests": [],
+    "playwright_tests": [],
+    "lint": []
+  },
+  "quality_gates": ["lint", "unit_tests", "api_tests", "playwright_tests"],
+  "timeouts": {
+    "default": 900,
+    "playwright_tests": 1800
+  },
+  "max_fix_attempts": 3,
+  "api_base_url": "",
+  "database_tool": "mysql__execute_query",
+  "artifacts_dir": "data/pipeline_runs",
+  "pull_request": {
+    "mode": "patch",
+    "base_branch": "main",
+    "branch_prefix": "ai/qe-"
+  }
+}
