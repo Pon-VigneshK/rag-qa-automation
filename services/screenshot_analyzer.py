@@ -1,7 +1,7 @@
 """Screenshot analysis service using llama3.2-vision."""
 from pathlib import Path
 from typing import Dict, Any, Optional
-from core.ollama_client import ollama_client
+from core.bedrock_client import bedrock_client
 from utils.logger import get_logger
 from utils.image_utils import get_image_metadata
 
@@ -13,7 +13,7 @@ class ScreenshotAnalyzer:
     
     def __init__(self):
         """Initialize screenshot analyzer."""
-        self.ollama = ollama_client
+        self.llm = bedrock_client
         logger.info("Initialized ScreenshotAnalyzer")
     
     def analyze_screenshot(
@@ -47,7 +47,7 @@ class ScreenshotAnalyzer:
             prompt = self._get_comprehensive_prompt()
         
         # Analyze with vision model
-        analysis = self.ollama.analyze_image(
+        analysis = self.llm.analyze_image(
             image_path=image_path,
             prompt=prompt,
             system_prompt="You are an expert QA engineer analyzing application screenshots."
@@ -110,7 +110,7 @@ List the following in detail:
 
 Provide a structured list of all elements identified."""
         
-        analysis = self.ollama.analyze_image(
+        analysis = self.llm.analyze_image(
             image_path=image_path,
             prompt=prompt
         )
@@ -147,7 +147,7 @@ For each action, specify:
 
 Be thorough and comprehensive."""
         
-        analysis = self.ollama.analyze_image(
+        analysis = self.llm.analyze_image(
             image_path=image_path,
             prompt=prompt
         )
@@ -210,7 +210,7 @@ For each issue found, provide:
 
 If no issues found, state "No visual bugs detected"."""
         
-        analysis = self.ollama.analyze_image(
+        analysis = self.llm.analyze_image(
             image_path=image_path,
             prompt=prompt
         )
@@ -243,7 +243,7 @@ Include:
 
 Provide a detailed, structured description."""
         
-        description = self.ollama.analyze_image(
+        description = self.llm.analyze_image(
             image_path=image_path,
             prompt=prompt
         )

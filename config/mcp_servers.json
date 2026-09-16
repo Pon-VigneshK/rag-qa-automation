@@ -1,0 +1,32 @@
+{
+  "_comment": "MCP servers the QE AI Assistant may call. Same shape as Claude Desktop / Cursor config. ${VAR} references are expanded from the environment, so keep secrets in .env rather than here. Set enabled=false to keep a definition without connecting to it.",
+  "mcpServers": {
+    "mysql": {
+      "enabled": false,
+      "transport": "stdio",
+      "command": "node",
+      "args": ["../mcp-server-mysql/src/index.js"],
+      "env": {
+        "MYSQL_HOST": "${MYSQL_HOST}",
+        "MYSQL_PORT": "${MYSQL_PORT}",
+        "MYSQL_USER": "${MYSQL_USER}",
+        "MYSQL_PASSWORD": "${MYSQL_PASSWORD}",
+        "MYSQL_DATABASE": "${MYSQL_DATABASE}"
+      }
+    },
+    "filesystem": {
+      "enabled": false,
+      "transport": "stdio",
+      "command": "npx",
+      "args": ["-y", "@modelcontextprotocol/server-filesystem", "./data"]
+    },
+    "remote-example": {
+      "enabled": false,
+      "transport": "http",
+      "url": "https://mcp.example.com/mcp",
+      "headers": {
+        "Authorization": "Bearer ${MCP_REMOTE_TOKEN}"
+      }
+    }
+  }
+}

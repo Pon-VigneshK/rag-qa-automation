@@ -2,9 +2,10 @@
 
 [![Python](https://img.shields.io/badge/python-3.10%2B-blue)](https://www.python.org/)
 [![Streamlit](https://img.shields.io/badge/streamlit-1.29-red)](https://streamlit.io/)
-[![Ollama](https://img.shields.io/badge/ollama-local-green)](https://ollama.ai/)
+[![Amazon Bedrock](https://img.shields.io/badge/amazon-bedrock-ff9900)](https://aws.amazon.com/bedrock/)
+[![MCP](https://img.shields.io/badge/MCP-enabled-6b46c1)](https://modelcontextprotocol.io)
 
-An AI-powered Quality Engineering system for automated test case creation, bug analysis, and workflow extraction using **local LLMs** via Ollama, RAG with ChromaDB, and LangChain orchestration.
+An AI-powered Quality Engineering system for automated test case creation, bug analysis, and workflow extraction, running on **Amazon Bedrock** with RAG over ChromaDB and **Model Context Protocol (MCP)** tool servers for live system access.
 
 ![System Architecture](docs/architecture_diagram.png)
 
@@ -20,10 +21,12 @@ This Project provides an intelligent QA assistant that acts like a real manual t
 
 ### Key Features
 
-✅ **100% Local & Offline** - All processing runs locally, perfect for healthcare and secure environments  
-✅ **Multi-Model AI** - Leverages Llama 3.2 Vision, Llama 3.1, and nomic-embed-text  
+✅ **Managed inference on AWS** - No model hosting to operate; requests stay inside your AWS account  
+✅ **Multimodal** - Claude on Bedrock handles both screenshots and text; Titan handles embeddings  
 ✅ **RAG Integration** - Retrieval Augmented Generation with ChromaDB vector store  
-✅ **Production-Ready WebUI** - Beautiful Streamlit interface with 8 specialized pages  
+✅ **MCP tool access** - The assistant can query live databases and other systems while it answers  
+✅ **MCP server** - Exposes its own capabilities to Claude Desktop, Cursor and other MCP clients  
+✅ **Production-Ready WebUI** - Streamlit interface with 9 specialized pages  
 ✅ **Healthcare Demo** - Pre-configured with OpenMRS EHR training data  
 
 ---
@@ -35,26 +38,41 @@ graph TB
     User[User/QA Engineer] --> WebUI[Streamlit WebUI]
     WebUI --> RAG[RAG Orchestrator]
     WebUI --> Services[AI Services]
-    
+
     Services --> SA[Screenshot Analyzer]
     Services --> TCG[Test Case Generator]
     Services --> BA[Bug Analyzer]
     Services --> WE[Workflow Extractor]
-    
+
     RAG --> VS[ChromaDB Vector Store]
-    SA --> Vision[Llama 3.2 Vision]
-    TCG --> Text[Llama 3.1]
-    BA --> Text
-    WE --> Text
-    
-    RAG --> Embed[nomic-embed-text]
-    
+    RAG --> Agent[MCP Tool Agent]
+
+    SA --> Bedrock[Amazon Bedrock Runtime]
+    TCG --> Bedrock
+    BA --> Bedrock
+    WE --> Bedrock
+    Agent --> Bedrock
+    VS --> Bedrock
+
+    Bedrock --> Claude[Claude - text and vision]
+    Bedrock --> Titan[Titan Embeddings]
+
+    Agent --> MCPClient[MCP Client]
+    MCPClient --> MySQL[MySQL MCP Server]
+    MCPClient --> Other[Any MCP Server]
+
     VS --> Collections[(Screenshots<br/>Test Cases<br/>Jira Tickets<br/>Requirements)]
-    
-    Vision --> Ollama[Ollama Server]
-    Text --> Ollama
-    Embed --> Ollama
+
+    MCPServer[QE MCP Server] --> Services
+    ClaudeDesktop[Claude Desktop / Cursor] --> MCPServer
 ```
+
+**Two directions of MCP integration:**
+
+| Direction | Module | What it does |
+|-----------|--------|--------------|
+| **Outbound** (client) | `core/mcp_client.py` + `core/agent.py` | The assistant calls tools on MCP servers - query the app database, read files, check an issue tracker - while answering |
+| **Inbound** (server) | `mcp_server/qe_server.py` | Any MCP client can call *into* this system to search the QE knowledge base, generate test cases or analyse screenshots |
 
 ---
 
@@ -67,25 +85,49 @@ graph TB
    python --version  # Should be 3.10 or higher
    ```
 
-2. **Ollama** with required models:
+2. **An AWS account with Amazon Bedrock model access**
+
+   Enable model access once per region in the Bedrock console
+   (*Bedrock → Model access → Manage model access*) for:
+
+   - A Claude model for text **and** vision (one model covers both)
+   - An Amazon Titan Text Embeddings model
+
+3. **AWS credentials** available to the default credential chain:
+
    ```bash
-   # Install Ollama
-   # Windows: Download from https://ollama.ai/
-   
-   # Pull required models
-   ollama pull llama3.2-vision:latest
-   ollama pull llama3.1:latest
-   ollama pull nomic-embed-text:latest
-   
-   # Verify models are installed
-   ollama list
+   aws configure            # or aws sso login, or an EC2/ECS/EKS instance role
+   aws sts get-caller-identity
    ```
+
+   The minimum IAM policy the app needs:
+
+   ```json
+   {
+     "Version": "2012-10-17",
+     "Statement": [
+       {
+         "Effect": "Allow",
+         "Action": ["bedrock:InvokeModel", "bedrock:InvokeModelWithResponseStream", "bedrock:Converse", "bedrock:ConverseStream"],
+         "Resource": "*"
+       },
+       {
+         "Effect": "Allow",
+         "Action": ["bedrock:ListFoundationModels", "bedrock:ListInferenceProfiles"],
+         "Resource": "*"
+       }
+     ]
+   }
+   ```
+
+   The two `List*` actions back the System Status page; inference works without them.
+
+4. **Node.js 18+** - only if you want to run the MySQL MCP server (optional)
 
 ### Hardware Requirements
 
-- **RAM**: 16GB minimum (32GB recommended for simultaneous model usage)
-- **Disk Space**: 20GB for models and data
-- **GPU**: Optional but improves performance (NVIDIA GPU with CUDA support)
+Inference runs in AWS, so a laptop is enough. Budget ~2GB disk for the Python
+environment and the local ChromaDB vector store.
 
 ---
 
@@ -115,16 +157,38 @@ python -m venv venv
 pip install -r requirements.txt
 ```
 
-### 4. Verify Ollama Models
+### 4. Configure AWS and verify model access
 
-```powershell
-ollama list
+Copy the example environment file and set your region and model IDs:
+
+```bash
+cp .env.example .env
 ```
 
-You should see:
-- `llama3.2-vision:latest`
-- `llama3.1:latest`
-- `nomic-embed-text:latest`
+```env
+AWS_REGION=us-east-1
+BEDROCK_TEXT_MODEL_ID=us.anthropic.claude-opus-5
+BEDROCK_VISION_MODEL_ID=us.anthropic.claude-opus-5
+BEDROCK_EMBED_MODEL_ID=amazon.titan-embed-text-v2:0
+```
+
+List what your account can actually invoke and paste a matching ID:
+
+```bash
+aws bedrock list-inference-profiles --region $AWS_REGION \
+  --query 'inferenceProfileSummaries[].inferenceProfileId' --output table
+
+aws bedrock list-foundation-models --region $AWS_REGION \
+  --query "modelSummaries[?contains(modelId,'titan-embed')].modelId" --output table
+```
+
+Cross-region inference profiles are prefixed by geography (`us.`, `eu.`, `apac.`)
+and are usually the right choice for Claude models. The **System Status** page in
+the app lists every ID available to you and can run a live invocation check.
+
+> **Changing `BEDROCK_EMBED_MODEL_ID` or `BEDROCK_EMBED_DIMENSIONS` invalidates the
+> vector store.** Delete `data/chroma_db/` and re-run the ingestion so every vector
+> comes from the same model.
 
 ---
 
@@ -147,7 +211,7 @@ python training/train_model.py
 ```
 
 This will:
-1. ✅ Verify Ollama models are available
+1. ✅ Verify the configured Bedrock models are available
 2. 📋 Ingest 10 sample test cases
 3. 🐛 Ingest 10 sample Jira tickets
 4. 📸 Ingest any screenshots in `data/screenshots/`
@@ -260,30 +324,41 @@ Generates:
 - Add new screenshots, test cases, or Jira tickets
 - Real-time ingestion into vector store
 
-#### 7. ⚙️ System Status
-- Check Ollama model availability
-- View vector store statistics
-- Verify system health
+#### 7. 🔌 MCP Tools
+- Connect to the MCP servers declared in `config/mcp_servers.json`
+- Browse each server's tools and their input schemas
+- Invoke a tool by hand to check credentials and connectivity
+
+#### 8. ⚙️ System Status
+- Check Bedrock model access (and run a live invocation check)
+- List every model ID available to your account
+- View MCP server connection state and vector store statistics
 
 ---
 
 ## 📁 Project Structure
 
 ```
-c:/Users/Admin/Documents/poc/
+rag-qa-automation/
 ├── app.py                          # Main Streamlit application
 ├── requirements.txt                # Python dependencies
 ├── .env                           # Environment configuration
 ├── README.md                      # This file
 │
 ├── config/
-│   └── settings.py                # Centralized configuration
+│   ├── settings.py                # Centralized configuration
+│   └── mcp_servers.json          # MCP servers the assistant may call
 │
 ├── core/
-│   ├── ollama_client.py          # Ollama integration
+│   ├── bedrock_client.py         # Amazon Bedrock integration (Converse + embeddings)
+│   ├── mcp_client.py             # MCP client - connects to tool servers
+│   ├── agent.py                  # Bedrock tool-use loop over MCP tools
 │   ├── vector_store.py           # ChromaDB management
-│   ├── embeddings.py             # Embedding wrapper
+│   ├── embeddings.py             # Bedrock embedding wrapper
 │   └── rag_pipeline.py           # RAG orchestration
+│
+├── mcp_server/
+│   └── qe_server.py              # MCP server exposing this system's capabilities
 │
 ├── services/
 │   ├── screenshot_analyzer.py    # Screenshot analysis
@@ -320,59 +395,90 @@ c:/Users/Admin/Documents/poc/
 Edit `.env` file to customize:
 
 ```env
-# Ollama Configuration
-OLLAMA_BASE_URL=http://localhost:11434
-OLLAMA_VISION_MODEL=llama3.2-vision:latest
-OLLAMA_TEXT_MODEL=llama3.1:latest
-OLLAMA_EMBED_MODEL=nomic-embed-text:latest
+# AWS / Bedrock
+AWS_REGION=us-east-1
+BEDROCK_TEXT_MODEL_ID=us.anthropic.claude-opus-5
+BEDROCK_VISION_MODEL_ID=us.anthropic.claude-opus-5
+BEDROCK_EMBED_MODEL_ID=amazon.titan-embed-text-v2:0
+BEDROCK_EMBED_DIMENSIONS=1024
+# Newer Claude models reject sampling parameters - leave false unless yours accepts one
+BEDROCK_USE_TEMPERATURE=false
+
+# MCP
+MCP_ENABLED=false
+MCP_CONFIG_PATH=./config/mcp_servers.json
+MCP_TOOL_TIMEOUT=60
+MCP_MAX_ITERATIONS=6
 
 # RAG Settings
 TOP_K_RESULTS=5
 SIMILARITY_THRESHOLD=0.7
 
 # LLM Settings
-MAX_TOKENS=2048
+MAX_TOKENS=8192
 TEMPERATURE=0.7
 ```
+
+See [`docs/mcp_integration.md`](docs/mcp_integration.md) for the MCP setup in full.
 
 ---
 
 ## 🔧 Troubleshooting
 
-### Ollama Connection Issues
+### Credentials Not Found
 
-**Problem**: "Connection refused" error
-
-**Solution**:
-```powershell
-# Check if Ollama is running
-ollama list
-
-# If not running, start Ollama service
-# (Ollama usually starts automatically on Windows)
-```
-
-### Model Not Found
-
-**Problem**: "Model not found" error
+**Problem**: `NoCredentialsError` or `Unable to locate credentials`
 
 **Solution**:
-```powershell
-# Pull missing models
-ollama pull llama3.2-vision:latest
-ollama pull llama3.1:latest
-ollama pull nomic-embed-text:latest
+```bash
+aws sts get-caller-identity     # must succeed before the app will work
+aws configure                   # or: aws sso login --profile <name>
 ```
+Set `AWS_PROFILE` in `.env` when you use a named profile.
 
-### Out of Memory Errors
+### AccessDeniedException
 
-**Problem**: System crashes or freezes
+**Problem**: `You don't have access to the model with the specified model ID`
 
 **Solutions**:
-1. Close other applications to free RAM
-2. Process screenshots in smaller batches
-3. Reduce `MAX_TOKENS` in `.env`
-4. Use CPU instead of GPU temporarily
+1. Enable model access in the Bedrock console for the region in `AWS_REGION`
+2. Check the IAM policy allows `bedrock:Converse` and `bedrock:InvokeModel`
+3. Confirm the model ID exists in your region - the **System Status** page lists
+   every ID available to your account
+
+### ValidationException on the model ID
+
+**Problem**: `The provided model identifier is invalid`
+
+**Solution**: Most Claude models on Bedrock must be called through a *cross-region
+inference profile*, not the bare model ID. Use the `us.`/`eu.`/`apac.` prefixed ID
+from `aws bedrock list-inference-profiles`.
+
+### ThrottlingException
+
+**Problem**: `Too many requests`
+
+**Solutions**:
+1. The client already retries with adaptive backoff - raise `BEDROCK_MAX_RETRIES`
+2. Ingest data in smaller batches
+3. Request a Bedrock quota increase for the model
+
+### Search results got worse after changing the embedding model
+
+**Problem**: Vectors from two different embedding models are mixed in one collection
+
+**Solution**: Delete `data/chroma_db/` and re-run `python training/train_model.py`.
+
+### MCP server will not connect
+
+**Problem**: The MCP Tools page shows a red server
+
+**Solutions**:
+1. Check `MCP_ENABLED=true` in `.env`
+2. Run the server's command by hand from the project root - the `command`/`args`
+   in `config/mcp_servers.json` must work from there
+3. Confirm the `${VAR}` references in the config resolve (they read your `.env`)
+4. The error shown on the page is the server's own stderr - read it first
 
 ### Import Errors
 
@@ -498,14 +604,15 @@ Contributions welcome! Please:
 For issues or questions:
 - Check troubleshooting section above
 - Review logs in `logs/` directory
-- Check Ollama logs: `ollama logs`
+- Check CloudTrail for denied Bedrock calls
 
 ---
 
 ## 🙏 Acknowledgments
 
-- **Ollama** - Local LLM runtime
-- **Meta** - Llama models
+- **Amazon Bedrock** - Managed foundation model inference
+- **Anthropic** - Claude models for text and vision
+- **Model Context Protocol** - Open standard for tool access
 - **ChromaDB** - Vector database
 - **LangChain** - LLM orchestration framework
 - **Streamlit** - Web application framework
@@ -515,7 +622,9 @@ For issues or questions:
 
 ## 📚 Additional Resources
 
-- [Ollama Documentation](https://ollama.ai/docs)
+- [Amazon Bedrock Documentation](https://docs.aws.amazon.com/bedrock/)
+- [Bedrock Converse API](https://docs.aws.amazon.com/bedrock/latest/APIReference/API_runtime_Converse.html)
+- [Model Context Protocol](https://modelcontextprotocol.io)
 - [LangChain Documentation](https://python.langchain.com/)
 - [ChromaDB Documentation](https://docs.trychroma.com/)
 - [Streamlit Documentation](https://docs.streamlit.io/)
@@ -524,4 +633,4 @@ For issues or questions:
 
 **Built with ❤️ for Quality Engineers**
 
-*Making AI-powered testing accessible, local, and secure.*
+*Making AI-powered testing accessible, managed, and secure.*

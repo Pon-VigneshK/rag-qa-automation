@@ -1,85 +1,82 @@
-"""Embeddings wrapper for nomic-embed-text via Ollama."""
-# Import List type for type hints
+"""Embeddings wrapper for Amazon Bedrock embedding models."""
+# Import List type hint for type annotations
 from typing import List
-# Import the base Embeddings class from LangChain
-from langchain.embeddings.base import Embeddings
-# Import the Ollama client from our core module
-from core.ollama_client import ollama_client
-# Import logger utility
+# Import the Bedrock client singleton
+from core.bedrock_client import bedrock_client
+# Import settings for the configured vector dimension
+from config.settings import settings
+# Import the shared logger factory
 from utils.logger import get_logger
 
-# Get a logger instance for this module
+# Create a logger bound to this module
 logger = get_logger(__name__)
 
+# LangChain is optional - fall back to a minimal interface when it is absent so the
+# vector store keeps working without pulling the whole LangChain dependency tree
+try:
+    from langchain.embeddings.base import Embeddings
+except ImportError:  # pragma: no cover - exercised only when LangChain is missing
+    class Embeddings:  # type: ignore[no-redef]
+        """Minimal stand-in for the LangChain Embeddings interface."""
 
-# Define a custom Embeddings class that is compatible with LangChain
-class OllamaEmbeddings(Embeddings):
-    """LangChain-compatible embeddings using Ollama's nomic-embed-text."""
-    
-    # Initialize the embeddings class
+
+class BedrockEmbeddings(Embeddings):
+    """LangChain-compatible embeddings backed by Amazon Bedrock."""
+
     def __init__(self):
-        """Initialize Ollama embeddings."""
-        # Store reference to the ollama client
-        self.client = ollama_client
-        # Log successful initialization
-        logger.info("Initialized OllamaEmbeddings with nomic-embed-text")
-    
-    # Method to embed multiple documents at once
+        """Initialize Bedrock embeddings."""
+        # Store a reference to the shared Bedrock client
+        self.client = bedrock_client
+        # Cache the vector dimension so fallback vectors match the collection
+        self.dimensions = settings.bedrock_embed_dimensions
+        # Log which embedding model backs this instance
+        logger.info(f"Initialized BedrockEmbeddings with {self.client.embed_model}")
+
     def embed_documents(self, texts: List[str]) -> List[List[float]]:
         """
         Embed a list of documents.
-        
+
         Args:
             texts: List of text documents
-            
+
         Returns:
             List of embedding vectors
         """
-        # Initialize empty list to store embeddings
+        # Collect one vector per input document
         embeddings = []
-        # Iterate through each text document
+        # Bedrock embedding models take one document per request
         for text in texts:
-            # Try to embed the text
             try:
-                # Get embedding from ollama client
+                # Ask Bedrock for the vector
                 embedding = self.client.get_embeddings(text)
-                # Add embedding to list
                 embeddings.append(embedding)
-            # Handle any errors during embedding
             except Exception as e:
-                # Log the error
+                # Keep the batch aligned with a zero vector so indexes stay in sync
                 logger.error(f"Error embedding document: {e}")
-                # Return zero vector on error (768 is the dimension of nomic-embed-text)
-                embeddings.append([0.0] * 768)  # nomic-embed-text dimension
-        
-        # Return all embeddings
+                embeddings.append([0.0] * self.dimensions)
+
         return embeddings
-    
-    # Method to embed a single query
+
     def embed_query(self, text: str) -> List[float]:
         """
         Embed a single query.
-        
+
         Args:
             text: Query text
-            
+
         Returns:
             Embedding vector
         """
-        # Try to embed the query
         try:
-            # Get embedding from ollama client
+            # Ask Bedrock for the query vector
             return self.client.get_embeddings(text)
-        # Handle any errors during embedding
         except Exception as e:
-            # Log the error
+            # A zero vector returns no useful matches but keeps the app responsive
             logger.error(f"Error embedding query: {e}")
-            # Return zero vector on error
-            return [0.0] * 768
+            return [0.0] * self.dimensions
 
 
-# Factory function to get embeddings instance
-def get_embeddings() -> OllamaEmbeddings:
+def get_embeddings() -> BedrockEmbeddings:
     """Get embeddings instance."""
-    # Create and return new OllamaEmbeddings instance
-    return OllamaEmbeddings()
+    # Create and return a new BedrockEmbeddings instance
+    return BedrockEmbeddings()

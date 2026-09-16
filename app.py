@@ -1,5 +1,6 @@
 """QE AI Assistant - Main Streamlit Application."""
 import streamlit as st
+import json
 import sys
 from pathlib import Path
 
@@ -413,6 +414,7 @@ with st.sidebar:
             "🐛 Bug Analyzer",
             "🔄 Workflow Extractor",
             "💬 Chat Assistant",
+            "🔌 MCP Tools",
             "📤 Upload Data",
             "⚙️ System Status"
         ],
@@ -434,7 +436,7 @@ if page == "🏠 Home":
         <div class='info-box' style='background:#f0f7ff; padding:18px; border-radius:12px; border-left:6px solid #4a90e2; margin-top:18px;'>
             <b>🎯 Purpose:</b>  
             AI-powered Quality Engineering assistant for test case creation, bug analysis, 
-            and workflow extraction using fully local LLMs.
+            and workflow extraction, powered by Amazon Bedrock and MCP tool servers.
         </div>
         """,
         unsafe_allow_html=True
@@ -501,14 +503,16 @@ if page == "🏠 Home":
         <h2 class='sub-header' style='margin-top:25px;'>🚀 Quick Start Guide</h2>
 
         <ol style='line-height:1.8; font-size:17px;'>
-            <li><b>Check System Status</b> – Verify all models are loaded</li>
+            <li><b>Check System Status</b> – Verify Bedrock model access and MCP servers</li>
             <li><b>Upload Training Data</b> – Add screenshots, test cases, Jira tickets</li>
             <li><b>Explore Features</b> – Try screenshot analysis or test generation</li>
             <li><b>Use Chat Assistant</b> – Ask application-specific questions</li>
         </ol>
 
         <div class='success-box' style='background:#e7fbe9; padding:18px; border-radius:12px; border-left:6px solid #28a745; margin-top:18px;'>
-            <b>✅ Fully Offline:</b> All processing runs on your machine. No cloud involved!
+            <b>✅ Managed & Secure:</b> Inference runs in your own AWS account via Amazon Bedrock -
+            no model hosting to maintain, and your data stays inside your AWS boundary.
+            Connect MCP servers to let the assistant read live systems while it answers.
         </div>
         """,
         unsafe_allow_html=True
@@ -527,8 +531,9 @@ if page == "🏠 Home":
     | **Bug Analyzer** | Intelligent defect detection and bug reasoning |
     | **Workflow Extractor** | Convert screenshots into step-by-step workflows |
     | **Chat Assistant** | AI-powered Q&A + RAG search |
+    | **MCP Tools** | Connect MCP servers and call their tools directly |
     | **Upload Data** | Add training data to improve LLM accuracy |
-    | **System Status** | Check Ollama model health and vector store |
+    | **System Status** | Check Bedrock model access, MCP servers and vector store |
     """
 
     st.markdown(nav_guide)
@@ -866,7 +871,25 @@ elif page == "💬 Chat Assistant":
     
     st.markdown("<h1 class='main-header'>💬 Chat Assistant</h1>", unsafe_allow_html=True)
     
+    from core.mcp_client import mcp_manager
+    from core.agent import tool_agent
+    
     st.write("Ask questions about your application, test cases, or bugs.")
+    
+    # Offer the MCP tool path when tool servers are connected
+    use_tools = False
+    if settings.mcp_enabled:
+        if tool_agent.available:
+            use_tools = st.toggle(
+                "🔌 Use live MCP tools",
+                value=True,
+                help=(
+                    "Let the model query the connected MCP servers "
+                    f"({len(mcp_manager.list_tools())} tools available) while answering."
+                ),
+            )
+        else:
+            st.info("MCP is enabled but no servers are connected. Connect them on the MCP Tools page.")
     
     # Initialize chat history
     if "messages" not in st.session_state:
@@ -888,9 +911,19 @@ elif page == "💬 Chat Assistant":
         with st.chat_message("assistant"):
             with st.spinner("Thinking..."):
                 try:
-                    response = rag_pipeline.query(prompt)
+                    response = rag_pipeline.query(prompt, use_tools=use_tools)
                     
                     st.markdown(response["answer"])
+                    
+                    # Show what the model actually ran against the live systems
+                    if response.get("tool_calls"):
+                        with st.expander(f"🔌 Tool calls ({len(response['tool_calls'])})"):
+                            for call in response["tool_calls"]:
+                                icon = "✅" if call["status"] == "success" else "❌"
+                                st.write(f"{icon} **{call['tool']}**")
+                                st.code(json.dumps(call["arguments"], indent=2), language="json")
+                                st.text(call["output"][:2000])
+                                st.divider()
                     
                     if response.get("sources"):
                         with st.expander("📚 Sources"):
@@ -913,6 +946,97 @@ elif page == "💬 Chat Assistant":
                         "role": "assistant",
                         "content": error_msg
                     })
+
+elif page == "🔌 MCP Tools":
+    from core.mcp_client import mcp_manager
+    
+    st.markdown("<h1 class='main-header'>🔌 MCP Tools</h1>", unsafe_allow_html=True)
+    
+    st.write(
+        "The Model Context Protocol lets this assistant call out to external tool "
+        "servers - databases, file systems, issue trackers - while it answers. "
+        "Servers are declared in `config/mcp_servers.json`."
+    )
+    
+    # MCP has to be switched on in .env before anything can connect
+    if not settings.mcp_enabled:
+        st.warning("MCP is disabled. Set `MCP_ENABLED=true` in your .env file and restart the app.")
+    
+    # Connection controls
+    col1, col2, col3 = st.columns([1, 1, 2])
+    
+    with col1:
+        if st.button("🔗 Connect", disabled=not settings.mcp_enabled, use_container_width=True):
+            with st.spinner("Connecting to MCP servers..."):
+                try:
+                    mcp_manager.start()
+                    st.success("Connection attempt finished")
+                except Exception as e:
+                    st.error(f"Could not start MCP: {e}")
+    
+    with col2:
+        if st.button("🔌 Disconnect", disabled=not mcp_manager.connected, use_container_width=True):
+            mcp_manager.stop()
+            st.info("Disconnected")
+    
+    # Current state of every configured server
+    status = mcp_manager.status()
+    
+    st.markdown("<h3 class='sub-header'>Servers</h3>", unsafe_allow_html=True)
+    
+    if not status["servers"]:
+        st.info(f"No enabled servers found in {status['config_path']}")
+    else:
+        for name, server in status["servers"].items():
+            icon = "🟢" if server["connected"] else "🔴"
+            with st.expander(f"{icon} {name} ({server['transport']})", expanded=not server["connected"]):
+                if server["connected"]:
+                    st.write(f"**Tools:** {', '.join(server['tools']) or 'none'}")
+                elif server["error"]:
+                    st.error(server["error"])
+                else:
+                    st.write("Not connected yet.")
+    
+    # Tool browser and manual invocation
+    tools = mcp_manager.list_tools()
+    
+    if tools:
+        st.markdown("<h3 class='sub-header'>Try a tool</h3>", unsafe_allow_html=True)
+        
+        tool_names = [tool.qualified_name for tool in tools]
+        selected = st.selectbox("Tool", tool_names)
+        tool = next(t for t in tools if t.qualified_name == selected)
+        
+        st.caption(tool.description)
+        
+        # Show the schema so the user knows what arguments to supply
+        with st.expander("Input schema"):
+            st.code(json.dumps(tool.input_schema, indent=2), language="json")
+        
+        arguments = st.text_area("Arguments (JSON)", value="{}", height=120)
+        
+        if st.button("▶️ Run tool"):
+            try:
+                parsed = json.loads(arguments)
+            except json.JSONDecodeError as e:
+                st.error(f"Arguments must be valid JSON: {e}")
+            else:
+                with st.spinner(f"Calling {selected}..."):
+                    try:
+                        result = mcp_manager.call_tool(selected, parsed)
+                        st.success("Tool call succeeded")
+                        st.text(result)
+                    except Exception as e:
+                        st.error(f"Tool call failed: {e}")
+    
+    # Point the user at the other half of the integration
+    st.markdown("<h3 class='sub-header'>Expose this assistant over MCP</h3>", unsafe_allow_html=True)
+    st.write(
+        "This system is also an MCP *server*. Run `python -m mcp_server.qe_server` to let "
+        "Claude Desktop, Cursor or any MCP client search the knowledge base, generate test "
+        "cases and analyse screenshots. See `docs/mcp_integration.md` for the client config."
+    )
+
 
 elif page == "📤 Upload Data":
     st.markdown("<h1 class='main-header'>📤 Upload Training Data</h1>", unsafe_allow_html=True)
@@ -985,38 +1109,82 @@ elif page == "📤 Upload Data":
                     st.error(f"Error: {e}")
 
 elif page == "⚙️ System Status":
-    from core.ollama_client import ollama_client
+    from core.bedrock_client import bedrock_client
+    from core.mcp_client import mcp_manager
     from core.vector_store import vector_store
     
     st.markdown("<h1 class='main-header'>⚙️ System Status</h1>", unsafe_allow_html=True)
     
-    # Ollama Models Status
-    st.markdown("<h3 class='sub-header'>🦙 Ollama Models</h3>", unsafe_allow_html=True)
+    # Bedrock Model Status
+    st.markdown("<h3 class='sub-header'>☁️ Amazon Bedrock Models</h3>", unsafe_allow_html=True)
     
     try:
-        model_status = ollama_client.check_models()
+        model_status = bedrock_client.check_models()
         
         col1, col2, col3 = st.columns(3)
         
         with col1:
             status_icon = "✅" if model_status["vision"] else "❌"
-            st.metric("Vision Model", f"{status_icon} {ollama_client.vision_model}")
+            st.metric("Vision Model", f"{status_icon} {bedrock_client.vision_model}")
         
         with col2:
             status_icon = "✅" if model_status["text"] else "❌"
-            st.metric("Text Model", f"{status_icon} {ollama_client.text_model}")
+            st.metric("Text Model", f"{status_icon} {bedrock_client.text_model}")
         
         with col3:
             status_icon = "✅" if model_status["embed"] else "❌"
-            st.metric("Embed Model", f"{status_icon} {ollama_client.embed_model}")
+            st.metric("Embed Model", f"{status_icon} {bedrock_client.embed_model}")
         
         if model_status["all_available"]:
-            st.success("✅ All Ollama models are available and ready!")
+            st.success(f"✅ All models are available in {settings.aws_region}!")
         else:
-            st.error("❌ Some Ollama models are missing. Please pull required models.")
+            st.error(
+                "❌ Some configured models are not available to this account. Enable model "
+                f"access in the Bedrock console for {settings.aws_region}, or update the "
+                "model IDs in your .env file."
+            )
+            if model_status.get("error"):
+                st.caption(model_status["error"])
+        
+        # Listing a model is not the same as being allowed to invoke it, so offer
+        # a real (one-token) call against each configured model
+        if st.button("🔍 Run live access check"):
+            with st.spinner("Calling each model..."):
+                report = bedrock_client.verify_access()
+            for capability, outcome in report.items():
+                if outcome is True:
+                    st.success(f"{capability}: invocation succeeded")
+                else:
+                    st.error(f"{capability}: {outcome}")
+        
+        # Help the user pick a working model ID when the configured one is wrong
+        with st.expander("Model IDs available to this account"):
+            available = bedrock_client.available_model_ids()
+            st.write(f"{len(available)} model IDs and inference profiles found.")
+            st.code("\n".join(available) or "(none)")
     
     except Exception as e:
-        st.error(f"Error checking Ollama status: {e}")
+        st.error(f"Error checking Bedrock status: {e}")
+    
+    # MCP Server Status
+    st.markdown("<h3 class='sub-header'>🔌 MCP Servers</h3>", unsafe_allow_html=True)
+    
+    try:
+        mcp_status = mcp_manager.status()
+        
+        if not mcp_status["enabled"]:
+            st.info("MCP is disabled (set MCP_ENABLED=true in .env to enable it).")
+        elif not mcp_status["servers"]:
+            st.warning(f"MCP is enabled but no servers are configured in {mcp_status['config_path']}.")
+        else:
+            for name, server in mcp_status["servers"].items():
+                icon = "🟢" if server["connected"] else "🔴"
+                label = "connected" if server["connected"] else (server["error"] or "not connected")
+                st.write(f"{icon} **{name}** ({server['transport']}) - {label}")
+            st.write(f"**Tools exposed to the model:** {len(mcp_status['tools'])}")
+    
+    except Exception as e:
+        st.error(f"Error checking MCP status: {e}")
     
     # Vector Store Status
     st.markdown("<h3 class='sub-header'>📊 Vector Store Collections</h3>", unsafe_allow_html=True)
@@ -1044,6 +1212,9 @@ elif page == "⚙️ System Status":
     
     st.write(f"**Application Name:** {settings.app_name}")
     st.write(f"**Version:** {settings.app_version}")
-    st.write(f"**Ollama URL:** {settings.ollama_base_url}")
+    st.write(f"**AWS Region:** {settings.aws_region}")
+    st.write(f"**AWS Profile:** {settings.aws_profile or 'default credential chain'}")
+    st.write(f"**Embedding Dimensions:** {settings.bedrock_embed_dimensions}")
+    st.write(f"**MCP Enabled:** {settings.mcp_enabled}")
     st.write(f"**ChromaDB Path:** {settings.chroma_persist_dir}")
 

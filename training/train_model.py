@@ -12,8 +12,10 @@ from training.ingest_testcases import ingest_test_cases
 from training.ingest_jira import ingest_jira_tickets
 # Import logger utility
 from utils.logger import get_logger
-# Import Ollama client to check prerequisites
-from core.ollama_client import ollama_client
+# Import Bedrock client to check prerequisites
+from core.bedrock_client import bedrock_client
+# Import settings to report the configured region
+from config.settings import settings
 
 # Get logger instance for this module
 logger = get_logger(__name__)
@@ -25,27 +27,30 @@ def check_prerequisites():
     # Log prerequisite check
     logger.info("Checking prerequisites...")
     
-    # Check if all required Ollama models are available
-    model_status = ollama_client.check_models()
+    # Check that every configured Bedrock model is reachable from this account
+    model_status = bedrock_client.check_models()
     
-    # If not all models are available, log detailed errors
+    # If any model is missing, log detailed errors
     if not model_status["all_available"]:
         # Log error message
-        logger.error("Not all required Ollama models are available!")
+        logger.error(f"Not all Bedrock models are available in {settings.aws_region}!")
         # Log individual model statuses
-        logger.error(f"Vision model ({ollama_client.vision_model}): {model_status['vision']}")
-        logger.error(f"Text model ({ollama_client.text_model}): {model_status['text']}")
-        logger.error(f"Embed model ({ollama_client.embed_model}): {model_status['embed']}")
-        # Log instructions for pulling models
-        logger.error("\nPlease ensure all models are pulled:")
-        logger.error(f"  ollama pull {ollama_client.vision_model}")
-        logger.error(f"  ollama pull {ollama_client.text_model}")
-        logger.error(f"  ollama pull {ollama_client.embed_model}")
+        logger.error(f"Vision model ({bedrock_client.vision_model}): {model_status['vision']}")
+        logger.error(f"Text model ({bedrock_client.text_model}): {model_status['text']}")
+        logger.error(f"Embed model ({bedrock_client.embed_model}): {model_status['embed']}")
+        # Surface the underlying error when the model listing itself failed
+        if model_status.get("error"):
+            logger.error(f"Reason: {model_status['error']}")
+        # Log instructions for fixing model access
+        logger.error("\nPlease check that:")
+        logger.error("  1. Your AWS credentials are configured (aws sts get-caller-identity)")
+        logger.error(f"  2. Model access is enabled in the Bedrock console for {settings.aws_region}")
+        logger.error("  3. The model IDs in .env match what your account can invoke")
         # Return failure
         return False
     
     # Log success message
-    logger.info("✓ All Ollama models are available")
+    logger.info(f"✓ All Bedrock models are available in {settings.aws_region}")
     
     # Check if data directories exist
     data_dirs = ["data/test_cases", "data/jira_tickets"]

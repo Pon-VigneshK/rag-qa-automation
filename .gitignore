@@ -1,0 +1,21 @@
+# Environment - keep credentials out of version control. Copy .env.example to .env.
+.env
+
+# Python
+__pycache__/
+*.py[cod]
+*.egg-info/
+venv/
+.venv/
+
+# Logs
+logs/
+
+# Vector store contents (the directory itself is kept via .gitkeep)
+data/chroma_db/*
+!data/chroma_db/.gitkeep
+
+# OS / editor
+.DS_Store
+.idea/
+.vscode/

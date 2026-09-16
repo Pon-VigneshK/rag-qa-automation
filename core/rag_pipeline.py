@@ -3,8 +3,10 @@
 from typing import List, Dict, Any, Optional
 # Import vector store for document retrieval
 from core.vector_store import vector_store
-# Import ollama client for text generation
-from core.ollama_client import ollama_client
+# Import the Bedrock client for text generation
+from core.bedrock_client import bedrock_client
+# Import the MCP tool agent so answers can draw on live systems
+from core.agent import tool_agent
 # Import settings configuration
 from config.settings import settings
 # Import logger utility
@@ -21,7 +23,7 @@ class RAGPipeline:
     def __init__(self):
         """Initialize RAG pipeline."""
         self.vector_store = vector_store
-        self.ollama = ollama_client
+        self.llm = bedrock_client
         self.top_k = settings.top_k_results
         self.similarity_threshold = settings.similarity_threshold
         
@@ -146,7 +148,7 @@ Provide a detailed and accurate answer based on the context. If the context does
             system_prompt = "You are a helpful QA engineering assistant with expertise in software testing, test case creation, and bug analysis. Provide clear, actionable responses."
         
         # Generate response
-        response = self.ollama.generate_text(
+        response = self.llm.generate_text(
             prompt=prompt,
             system_prompt=system_prompt,
             max_tokens=settings.max_tokens,
@@ -155,11 +157,52 @@ Provide a detailed and accurate answer based on the context. If the context does
         
         return response
     
+    def generate_response_with_tools(
+        self,
+        query: str,
+        context: Dict[str, Any],
+        system_prompt: Optional[str] = None
+    ) -> Dict[str, Any]:
+        """
+        Generate a response that may call MCP tools alongside the retrieved context.
+
+        The knowledge base answers "what did we write down about this"; the MCP tools
+        answer "what is true in the running system right now". Giving the model both
+        lets it ground an answer in live data instead of stale documents.
+
+        Args:
+            query: User query
+            context: Retrieved context
+            system_prompt: Optional system prompt
+
+        Returns:
+            Dictionary with the answer and the tool calls that were made
+        """
+        # Fall back to the retrieved context when no tools are connected
+        context_text = context.get("context_text", "") or "No relevant context found in the knowledge base."
+
+        # Ask the model to prefer live tool data over the static knowledge base
+        prompt = f"""Answer the user's question about the application under test.
+
+Knowledge base context:
+{context_text}
+
+User Question: {query}
+
+The knowledge base above may be incomplete or out of date. When a tool can give you
+the current answer (for example by inspecting the application database), call it and
+base your answer on what it returns. Say which source each part of your answer came
+from."""
+
+        # Run the tool loop and hand back both the answer and the transcript
+        return tool_agent.run(prompt=prompt, system_prompt=system_prompt)
+
     def query(
         self,
         query: str,
         collections: Optional[List[str]] = None,
-        include_sources: bool = True
+        include_sources: bool = True,
+        use_tools: bool = False
     ) -> Dict[str, Any]:
         """
         Full RAG query: retrieve context and generate response.
@@ -168,6 +211,7 @@ Provide a detailed and accurate answer based on the context. If the context does
             query: User query
             collections: Collections to search
             include_sources: Whether to include source documents
+            use_tools: Whether to let the model call MCP tools while answering
             
         Returns:
             Response with answer and optional sources
@@ -177,12 +221,22 @@ Provide a detailed and accurate answer based on the context. If the context does
         # Retrieve context
         context = self.retrieve_context(query, collections)
         
-        # Generate response
-        answer = self.generate_response(query, context)
+        # Track the tool calls made while answering, if any
+        tool_calls = []
+        
+        if use_tools and tool_agent.available:
+            # Let the model combine the retrieved context with live MCP tools
+            agent_result = self.generate_response_with_tools(query, context)
+            answer = agent_result["answer"]
+            tool_calls = agent_result["tool_calls"]
+        else:
+            # Generate response from the retrieved context alone
+            answer = self.generate_response(query, context)
         
         result = {
             "query": query,
-            "answer": answer
+            "answer": answer,
+            "tool_calls": tool_calls
         }
         
         if include_sources:
@@ -195,7 +249,8 @@ Provide a detailed and accurate answer based on the context. If the context does
         self,
         messages: List[Dict[str, str]],
         use_rag: bool = True,
-        collections: Optional[List[str]] = None
+        collections: Optional[List[str]] = None,
+        use_tools: bool = False
     ) -> Dict[str, Any]:
         """
         Multi-turn chat with optional RAG enhancement.
@@ -204,6 +259,7 @@ Provide a detailed and accurate answer based on the context. If the context does
             messages: Chat history (list of {"role": "user/assistant", "content": "..."})
             use_rag: Whether to use RAG for context
             collections: Collections to search if using RAG
+            use_tools: Whether to let the model call MCP tools while answering
             
         Returns:
             Response with answer and sources
@@ -220,15 +276,16 @@ Provide a detailed and accurate answer based on the context. If the context does
         
         if use_rag:
             # RAG-enhanced response
-            return self.query(user_message, collections)
+            return self.query(user_message, collections, use_tools=use_tools)
         else:
             # Direct LLM response
-            answer = self.ollama.chat(messages)
+            answer = self.llm.chat(messages)
             return {
                 "query": user_message,
                 "answer": answer,
                 "sources": [],
-                "collections_used": []
+                "collections_used": [],
+                "tool_calls": []
             }
 
 
