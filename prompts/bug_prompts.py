@@ -1,10 +1,21 @@
-"""Prompts for bug analysis and defect detection."""
+"""Prompt templates for bug analysis and defect detection.
 
+Filled in by services/bug_analyzer.py. The analysis templates are deliberately
+structured into named categories: a model asked for "any bugs" returns whatever it
+notices first, while a model asked for each category in turn covers the ground
+systematically.
+"""
+
+# System prompt shared by every bug request. The 'thinks like a manual tester'
+# framing is what pushes the model past the obvious functional defects.
 BUG_ANALYSIS_SYSTEM_PROMPT = """You are an expert QA engineer with deep expertise in identifying software defects, 
 analyzing bug patterns, and providing actionable insights for bug fixes.
 You think like a manual tester, identifying issues that might be missed by automation."""
 
 
+# Visual defect detection from a screenshot analysis. The four named categories
+# (UI, functional, usability, data) make the sweep systematic rather than ad hoc.
+# Placeholders: {screenshot_analysis}, {page_name}.
 SCREENSHOT_BUG_DETECTION_PROMPT = """Analyze this screenshot for potential bugs and defects.
 
 Screenshot Analysis:
@@ -49,6 +60,9 @@ For each identified issue, provide:
 - Suggested Fix"""
 
 
+# Matches a new defect against the historical ones retrieved from the knowledge
+# base, so recurring failures are recognised as recurring.
+# Placeholders: {bug_description}, {similar_bugs}.
 BUG_PATTERN_ANALYSIS_PROMPT = """Analyze the following bug description and find similar historical bugs.
 
 Bug Description:
@@ -69,6 +83,9 @@ Provide:
 Think like an experienced tester who has seen similar issues before."""
 
 
+# Reasons from symptom to cause. Asked separately from pattern matching because
+# a model that has already found a similar bug tends to stop looking.
+# Placeholders: {bug_description}, {context}.
 BUG_ROOT_CAUSE_PROMPT = """Analyze this bug and provide root cause analysis.
 
 Bug Details:
@@ -92,6 +109,9 @@ Provide comprehensive root cause analysis:
 8. **Related Test Cases:** Tests that should have caught this"""
 
 
+# Turns a fix into a list of tests to re-run - the coverage question that
+# usually gets skipped once a defect is understood.
+# Placeholders: {bug_description}, {fix_description}, {context}.
 REGRESSION_TEST_RECOMMENDATION_PROMPT = """Based on this bug fix, recommend regression tests.
 
 Bug Fixed:
@@ -115,6 +135,9 @@ For each test area, provide:
 - Expected results"""
 
 
+# Severity and priority as a separate call, so the judgement is made against
+# stated criteria rather than absorbed into a longer answer.
+# Placeholders: {bug_description}, {context}.
 BUG_SEVERITY_ASSESSMENT_PROMPT = """Assess the severity and priority of this bug.
 
 Bug Description:

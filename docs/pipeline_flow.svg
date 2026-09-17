@@ -1,0 +1,140 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="1340" height="1300"
+     viewBox="0 0 1340 1300" role="img" aria-label="QE AI Pipeline — Feature request to pull request">
+  <defs>
+    <marker id="arrow" viewBox="0 0 10 10" refX="9" refY="5"
+            markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#8595a6"/>
+    </marker>
+    <marker id="arrowGood" viewBox="0 0 10 10" refX="9" refY="5"
+            markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#2f9e52"/>
+    </marker>
+    <marker id="arrowBad" viewBox="0 0 10 10" refX="9" refY="5"
+            markerWidth="7" markerHeight="7" orient="auto-start-reverse">
+      <path d="M 0 0 L 10 5 L 0 10 z" fill="#d9534f"/>
+    </marker>
+  </defs>
+  <rect width="1340" height="1300" fill="#ffffff"/>
+  <text x="34" y="44" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="21" font-weight="700" fill="#1a202c" text-anchor="start">QE AI Pipeline — Feature request to pull request</text>
+<text x="34" y="66" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" fill="#5a6c7d" text-anchor="start">Everything above Engineer Review is automated. Review, merge and release stay with people.</text>
+    <rect x="210" y="100" width="180" height="42" rx="21.0" fill="#e3f0fd" stroke="#4a90e2" stroke-width="1.6" opacity="1.0"/>
+  <text x="300.0" y="125.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1c4f88" text-anchor="middle">Engineer</text>
+  <line x1="300" y1="142" x2="300" y2="165" stroke="#8595a6" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <rect x="170" y="168" width="260" height="46" rx="10" fill="#ffffff" stroke="#8595a6" stroke-width="1.6" opacity="1.0"/>
+  <text x="300.0" y="195.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12.5" font-weight="600" fill="#1a202c" text-anchor="middle">Jira Story / Feature Request</text>
+  <line x1="300" y1="214" x2="300" y2="243" stroke="#8595a6" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <rect x="170" y="246" width="260" height="54" rx="10" fill="#f3edff" stroke="#7c5cd6" stroke-width="1.6" opacity="1.0"/>
+  <text x="300.0" y="271.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#4a2f8f" text-anchor="middle">AI Planner Agent</text>
+  <text x="300.0" y="287.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#5a6c7d" text-anchor="middle">reads the knowledge layer first</text>
+  <line x1="300" y1="300" x2="300" y2="329" stroke="#8595a6" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <rect x="170" y="332" width="260" height="42" rx="10" fill="#ffffff" stroke="#8595a6" stroke-width="1.6" opacity="1.0"/>
+  <text x="300.0" y="357.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1a202c" text-anchor="middle">Break Feature into Tasks</text>
+  <line x1="300" y1="374" x2="300" y2="403" stroke="#8595a6" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <rect x="170" y="406" width="260" height="52" rx="10" fill="#ffffff" stroke="#8595a6" stroke-width="1.6" opacity="1.0"/>
+  <text x="300.0" y="430.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1a202c" text-anchor="middle">Execution Plan</text>
+  <text x="300.0" y="446.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#5a6c7d" text-anchor="middle">task · agent · dependencies · acceptance</text>
+  <line x1="300" y1="458" x2="300" y2="499" stroke="#8595a6" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <rect x="620" y="96" width="650" height="268" rx="14" fill="#fdf6e3" stroke="#d4a72c" stroke-width="1.4" stroke-dasharray="7 5" opacity="0.45"/>
+  <text x="636" y="117" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#7a5c00" text-anchor="start" letter-spacing="1.1">ENTERPRISE KNOWLEDGE LAYER</text>
+  <text x="1256" y="117" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#5a6c7d" text-anchor="end">ChromaDB, one collection per source</text>
+  <rect x="640" y="130" width="300" height="36" rx="10" fill="#fdf6e3" stroke="#d4a72c" stroke-width="1.6" opacity="1.0"/>
+  <text x="790.0" y="152.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#7a5c00" text-anchor="middle">Test Cases</text>
+  <rect x="956" y="130" width="300" height="36" rx="10" fill="#fdf6e3" stroke="#d4a72c" stroke-width="1.6" opacity="1.0"/>
+  <text x="1106.0" y="152.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#7a5c00" text-anchor="middle">Product Documentation</text>
+  <rect x="640" y="174" width="300" height="36" rx="10" fill="#fdf6e3" stroke="#d4a72c" stroke-width="1.6" opacity="1.0"/>
+  <text x="790.0" y="196.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#7a5c00" text-anchor="middle">API Specifications</text>
+  <rect x="956" y="174" width="300" height="36" rx="10" fill="#fdf6e3" stroke="#d4a72c" stroke-width="1.6" opacity="1.0"/>
+  <text x="1106.0" y="196.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#7a5c00" text-anchor="middle">FHIR Documentation</text>
+  <rect x="640" y="218" width="300" height="36" rx="10" fill="#fdf6e3" stroke="#d4a72c" stroke-width="1.6" opacity="1.0"/>
+  <text x="790.0" y="240.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#7a5c00" text-anchor="middle">Jira History</text>
+  <rect x="956" y="218" width="300" height="36" rx="10" fill="#fdf6e3" stroke="#d4a72c" stroke-width="1.6" opacity="1.0"/>
+  <text x="1106.0" y="240.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#7a5c00" text-anchor="middle">Release Notes</text>
+  <rect x="640" y="262" width="300" height="36" rx="10" fill="#fdf6e3" stroke="#d4a72c" stroke-width="1.6" opacity="1.0"/>
+  <text x="790.0" y="284.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#7a5c00" text-anchor="middle">Architecture Docs</text>
+  <rect x="956" y="262" width="300" height="36" rx="10" fill="#fdf6e3" stroke="#d4a72c" stroke-width="1.6" opacity="1.0"/>
+  <text x="1106.0" y="284.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#7a5c00" text-anchor="middle">Historical Bugs</text>
+  <rect x="640" y="306" width="300" height="36" rx="10" fill="#fdf6e3" stroke="#d4a72c" stroke-width="1.6" opacity="1.0"/>
+  <text x="790.0" y="328.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#7a5c00" text-anchor="middle">Playwright Tests</text>
+  <rect x="956" y="306" width="300" height="36" rx="10" fill="#fdf6e3" stroke="#d4a72c" stroke-width="1.6" opacity="1.0"/>
+  <text x="1106.0" y="328.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="500" fill="#7a5c00" text-anchor="middle">Source Code Index</text>
+  <polyline points="620,273 430,273" fill="none" stroke="#8595a6" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+  <rect x="471.96" y="254.5" width="104.08000000000001" height="16.8" rx="4" fill="#ffffff" stroke="none" stroke-width="0" opacity="1.0"/>
+  <text x="524" y="267.625" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#5a6c7d" text-anchor="middle">uses when needed</text>
+  <polyline points="620,340 560,340 560,556 466,556" fill="none" stroke="#8595a6" stroke-width="1.8" stroke-dasharray="5 4" marker-end="url(#arrow)"/>
+  <rect x="522.66" y="409.5" width="74.68" height="16.8" rx="4" fill="#ffffff" stroke="none" stroke-width="0" opacity="1.0"/>
+  <text x="560" y="422.625" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#5a6c7d" text-anchor="middle">agents read</text>
+  <rect x="60" y="502" width="480" height="108" rx="14" fill="#f3edff" stroke="#7c5cd6" stroke-width="1.4" stroke-dasharray="7 5" opacity="0.45"/>
+  <text x="76" y="523" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#4a2f8f" text-anchor="start" letter-spacing="1.1">SPECIALIZED AGENTS</text>
+  <rect x="74" y="532" width="104" height="60" rx="10" fill="#f3edff" stroke="#7c5cd6" stroke-width="1.6" opacity="1.0"/>
+  <text x="126.0" y="566.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#4a2f8f" text-anchor="middle">Regression</text>
+  <rect x="190" y="532" width="104" height="60" rx="10" fill="#f3edff" stroke="#7c5cd6" stroke-width="1.6" opacity="1.0"/>
+  <text x="242.0" y="566.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#4a2f8f" text-anchor="middle">Review</text>
+  <rect x="306" y="532" width="104" height="60" rx="10" fill="#f3edff" stroke="#7c5cd6" stroke-width="1.6" opacity="1.0"/>
+  <text x="358.0" y="566.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#4a2f8f" text-anchor="middle">Code</text>
+  <rect x="422" y="532" width="104" height="60" rx="10" fill="#f3edff" stroke="#7c5cd6" stroke-width="1.6" opacity="1.0"/>
+  <text x="474.0" y="566.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11.5" font-weight="600" fill="#4a2f8f" text-anchor="middle">Test Design</text>
+  <polyline points="300,610 300,646" fill="none" stroke="#8595a6" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <rect x="60" y="646" width="820" height="108" rx="14" fill="#e8f3fd" stroke="#3b82c4" stroke-width="1.4" stroke-dasharray="7 5" opacity="0.45"/>
+  <text x="76" y="667" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#1d4e7a" text-anchor="start" letter-spacing="1.1">TOOL LAYER</text>
+  <rect x="74" y="676" width="150" height="60" rx="10" fill="#e8f3fd" stroke="#3b82c4" stroke-width="1.6" opacity="1.0"/>
+  <text x="149.0" y="704.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#1d4e7a" text-anchor="middle">Test Execution</text>
+  <text x="149.0" y="720.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#5a6c7d" text-anchor="middle">pytest</text>
+  <rect x="236" y="676" width="150" height="60" rx="10" fill="#e8f3fd" stroke="#3b82c4" stroke-width="1.6" opacity="1.0"/>
+  <text x="311.0" y="704.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#1d4e7a" text-anchor="middle">Pull Request Review</text>
+  <text x="311.0" y="720.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#5a6c7d" text-anchor="middle">git diff</text>
+  <rect x="398" y="676" width="150" height="60" rx="10" fill="#e8f3fd" stroke="#3b82c4" stroke-width="1.6" opacity="1.0"/>
+  <text x="473.0" y="704.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#1d4e7a" text-anchor="middle">Playwright</text>
+  <text x="473.0" y="720.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#5a6c7d" text-anchor="middle">browser</text>
+  <rect x="560" y="676" width="150" height="60" rx="10" fill="#e8f3fd" stroke="#3b82c4" stroke-width="1.6" opacity="1.0"/>
+  <text x="635.0" y="704.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#1d4e7a" text-anchor="middle">API Automation</text>
+  <text x="635.0" y="720.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#5a6c7d" text-anchor="middle">HTTP</text>
+  <rect x="722" y="676" width="150" height="60" rx="10" fill="#e8f3fd" stroke="#3b82c4" stroke-width="1.6" opacity="1.0"/>
+  <text x="797.0" y="704.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="600" fill="#1d4e7a" text-anchor="middle">Database Validation</text>
+  <text x="797.0" y="720.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#5a6c7d" text-anchor="middle">SQL via MCP</text>
+  <polyline points="300,754 300,790" fill="none" stroke="#8595a6" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <rect x="160" y="790" width="280" height="52" rx="10" fill="#ffffff" stroke="#8595a6" stroke-width="1.6" opacity="1.0"/>
+  <text x="300.0" y="814.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#1a202c" text-anchor="middle">AI Validation Loop</text>
+  <text x="300.0" y="830.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#5a6c7d" text-anchor="middle">run the gates, then judge the results</text>
+  <polyline points="440,816 540,816 540,813 540,975" fill="none" stroke="#8595a6" stroke-width="1.8"/>
+  <rect x="620" y="790" width="240" height="46" rx="10" fill="#e8f3fd" stroke="#3b82c4" stroke-width="1.6" opacity="1.0"/>
+  <text x="740.0" y="817.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1d4e7a" text-anchor="middle">Run Unit Tests</text>
+  <polyline points="540,813 620,813" fill="none" stroke="#8595a6" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <rect x="620" y="852" width="240" height="46" rx="10" fill="#e8f3fd" stroke="#3b82c4" stroke-width="1.6" opacity="1.0"/>
+  <text x="740.0" y="879.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1d4e7a" text-anchor="middle">Run API Tests</text>
+  <polyline points="540,875 620,875" fill="none" stroke="#8595a6" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <rect x="620" y="914" width="240" height="46" rx="10" fill="#e8f3fd" stroke="#3b82c4" stroke-width="1.6" opacity="1.0"/>
+  <text x="740.0" y="941.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1d4e7a" text-anchor="middle">Run Playwright Tests</text>
+  <polyline points="540,937 620,937" fill="none" stroke="#8595a6" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <polyline points="860,975 940,975 940,772 470,772 470,786" fill="none" stroke="#8595a6" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <rect x="609.74" y="755.5" width="180.52" height="16.8" rx="4" fill="#ffffff" stroke="none" stroke-width="0" opacity="1.0"/>
+  <text x="700" y="768.625" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#5a6c7d" text-anchor="middle">results come back to the loop</text>
+  <line x1="300" y1="842" x2="300" y2="883" stroke="#8595a6" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <rect x="160" y="886" width="280" height="52" rx="10" fill="#fff8d6" stroke="#d4a72c" stroke-width="1.6" opacity="1.0"/>
+  <text x="300.0" y="916.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="13.5" font-weight="600" fill="#6b4e00" text-anchor="middle">All quality gates pass?</text>
+  <text x="308" y="968" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#8a2b28" text-anchor="start">No</text>
+  <line x1="300" y1="938" x2="300" y2="983" stroke="#d9534f" stroke-width="1.8" marker-end="url(#arrowBad)"/>
+  <rect x="160" y="986" width="280" height="50" rx="10" fill="#fdecec" stroke="#d9534f" stroke-width="1.6" opacity="1.0"/>
+  <text x="300.0" y="1009.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#8a2b28" text-anchor="middle">AI Fixes Failures</text>
+  <text x="300.0" y="1025.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#5a6c7d" text-anchor="middle">Code Agent · bounded retries · root cause only</text>
+  <polyline points="160,1011 104,1011 104,816 156,816" fill="none" stroke="#d9534f" stroke-width="1.8" stroke-dasharray="6 4" marker-end="url(#arrowBad)"/>
+  <rect x="81.36" y="889.5" width="45.28" height="16.8" rx="4" fill="#ffffff" stroke="none" stroke-width="0" opacity="1.0"/>
+  <text x="104" y="902.625" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10.5" font-weight="400" fill="#8a2b28" text-anchor="middle">re-run</text>
+  <polyline points="440,912 560,912 560,1000 620,1000" fill="none" stroke="#2f9e52" stroke-width="1.8" marker-end="url(#arrowGood)"/>
+  <text x="470" y="904" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="600" fill="#1a5e31" text-anchor="start">Yes</text>
+  <rect x="620" y="976" width="300" height="50" rx="10" fill="#e7f8ec" stroke="#2f9e52" stroke-width="1.6" opacity="1.0"/>
+  <text x="770.0" y="999.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1a5e31" text-anchor="middle">Generate Pull Request</text>
+  <text x="770.0" y="1015.0" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="10" font-weight="400" fill="#5a6c7d" text-anchor="middle">patch + description · never pushed</text>
+  <rect x="60" y="1078" width="1220" height="108" rx="14" fill="#e3f0fd" stroke="#4a90e2" stroke-width="1.4" stroke-dasharray="7 5" opacity="0.45"/>
+  <text x="76" y="1099" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="11" font-weight="700" fill="#1c4f88" text-anchor="start" letter-spacing="1.1">HUMAN TERRITORY — THE PIPELINE STOPS HERE</text>
+  <polyline points="770,1026 770,1052 300,1052 300,1104" fill="none" stroke="#2f9e52" stroke-width="1.8" marker-end="url(#arrowGood)"/>
+  <rect x="160" y="1104" width="280" height="44" rx="10" fill="#e3f0fd" stroke="#4a90e2" stroke-width="1.6" opacity="1.0"/>
+  <text x="300.0" y="1130.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1c4f88" text-anchor="middle">Engineer Review</text>
+  <line x1="440" y1="1126" x2="500" y2="1126" stroke="#8595a6" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <rect x="500" y="1104" width="240" height="44" rx="10" fill="#e3f0fd" stroke="#4a90e2" stroke-width="1.6" opacity="1.0"/>
+  <text x="620.0" y="1130.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1c4f88" text-anchor="middle">Merge to Main</text>
+  <line x1="740" y1="1126" x2="800" y2="1126" stroke="#8595a6" stroke-width="1.8" marker-end="url(#arrow)"/>
+  <rect x="800" y="1104" width="200" height="44" rx="22.0" fill="#e7f8ec" stroke="#2f9e52" stroke-width="1.6" opacity="1.0"/>
+  <text x="900.0" y="1130.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="13" font-weight="600" fill="#1a5e31" text-anchor="middle">Production</text>
+  <rect x="60" y="1232" width="1220" height="40" rx="10" fill="#fff4e6" stroke="#ff9900" stroke-width="1.6" opacity="1.0"/>
+  <text x="670.0" y="1256.5" font-family="'Segoe UI', -apple-system, BlinkMacSystemFont, Roboto, Helvetica, Arial, sans-serif" font-size="12" font-weight="500" fill="#8a4b00" text-anchor="middle">Amazon Bedrock — every planner, agent and fix turn above runs in your AWS account</text>
+</svg>

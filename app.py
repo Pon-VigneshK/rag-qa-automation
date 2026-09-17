@@ -1,18 +1,33 @@
-"""QE AI Assistant - Main Streamlit Application."""
+"""QE AI Assistant - Main Streamlit Application.
+
+One script, eleven pages, selected by the sidebar radio. Streamlit re-runs this whole
+file top to bottom on every interaction, which drives two conventions used throughout:
+
+  * Heavy imports (the vector store, the agents, the MCP client) are imported INSIDE
+    the page that needs them, not at module level. Importing them here would pay the
+    cost of loading ChromaDB and boto3 on every rerun of every page.
+  * Anything that must survive a rerun - chat history, the last pipeline run - lives
+    in st.session_state. Ordinary local variables do not survive.
+
+The pages themselves hold no business logic: each one collects input, calls into
+core/, services/ or orchestration/, and renders what comes back.
+"""
 import streamlit as st
 import json
 import sys
 from pathlib import Path
 
-# Add project root to path
+# Make the project importable when Streamlit runs this file as a script
 sys.path.insert(0, str(Path(__file__).parent))
 
+# Only the settings and the logger are safe to import at module level - both are cheap
 from config.settings import settings
 from utils.logger import get_logger
 
 logger = get_logger(__name__)
 
-# Page configuration
+# Page configuration. Must be the first Streamlit call in the script, or Streamlit
+# raises - this is why it sits above the CSS block rather than beside the sidebar.
 st.set_page_config(
     page_title=settings.app_name,
     page_icon="🤖",
@@ -20,7 +35,10 @@ st.set_page_config(
     initial_sidebar_state="expanded"
 )
 
-# Custom CSS with Modern Design
+# Custom CSS. One large injected stylesheet rather than per-element styling, so the
+# look stays consistent across pages and there is a single place to change it. The
+# classes defined here (.main-header, .sub-header, .info-box, ...) are used by the
+# st.markdown calls throughout the pages below.
 st.markdown("""
 <style>
     /* Import Google Fonts */
@@ -398,13 +416,15 @@ st.markdown("""
 </style>
 """, unsafe_allow_html=True)
 
-# Sidebar
+# Sidebar: branding plus the radio that selects which page renders below. The radio's
+# value drives the if/elif chain that makes up the rest of this file.
 with st.sidebar:
     st.markdown("<h1 style='text-align: center;'>🤖 QE AI Assistant</h1>", unsafe_allow_html=True)
     st.markdown(f"<p style='text-align: center; color: #666;'>Version {settings.app_version}</p>", unsafe_allow_html=True)
     st.divider()
     
-    # Navigation
+    # The selected label is compared directly against the page names below, so the
+    # strings here and in the if/elif chain must stay in step
     page = st.radio(
         "Navigate",
         [
@@ -425,6 +445,9 @@ with st.sidebar:
 
 
 
+# ============================================================================
+# Home - overview, capability summary and the navigation guide.
+# ============================================================================
 if page == "🏠 Home":
     st.markdown(
         """
@@ -543,6 +566,10 @@ if page == "🏠 Home":
     st.markdown(nav_guide)
 
 
+# ============================================================================
+# QE Pipeline - runs a feature request end to end and renders live progress,
+# per-agent output, tool transcripts, gate results and the generated PR.
+# ============================================================================
 elif page == "🚀 QE Pipeline":
     from orchestration.models import FeatureRequest
     from orchestration.pipeline import QEPipeline
@@ -623,7 +650,9 @@ elif page == "🚀 QE Pipeline":
             labels=[label.strip() for label in labels.split(",") if label.strip()],
         )
 
-        # Render progress as the run proceeds
+        # The pipeline reports progress through a callback rather than returning only
+        # at the end. Lines accumulate in a list and the container is re-rendered on
+        # each event, so a run that takes minutes shows what it is doing throughout.
         progress_box = st.container()
         lines = []
 
@@ -669,10 +698,13 @@ elif page == "🚀 QE Pipeline":
                 )
                 st.session_state.last_run = run
             except Exception as e:
+                # A failed run is reported in the UI rather than crashing the page -
+                # the traceback is in the logs, and the user keeps their input
                 st.error(f"Pipeline failed: {e}")
                 st.session_state.last_run = None
 
-    # Show the result of the most recent run
+    # The run is read back from session state rather than from the variable above, so
+    # the results stay on screen through later reruns (expanding a section, scrolling)
     run = st.session_state.get("last_run")
     if run:
         st.divider()
@@ -730,6 +762,10 @@ elif page == "🚀 QE Pipeline":
             st.info("The pipeline stops here by design — a human reviews and merges.")
 
 
+# ============================================================================
+# Knowledge Layer - inspect document counts per source, ingest a directory,
+# and search across sources to see what the agents will actually find.
+# ============================================================================
 elif page == "📚 Knowledge Layer":
     from knowledge.enterprise_knowledge import enterprise_knowledge
 
@@ -806,6 +842,9 @@ elif page == "📚 Knowledge Layer":
                 st.text(hit["document"][:3000])
 
 
+# ============================================================================
+# Screenshot Analyzer - vision analysis of an uploaded image.
+# ============================================================================
 elif page == "📸 Screenshot Analyzer":
     from services.screenshot_analyzer import screenshot_analyzer
     
@@ -877,6 +916,9 @@ elif page == "📸 Screenshot Analyzer":
                     if temp_path.exists():
                         temp_path.unlink()
 
+# ============================================================================
+# Test Case Generator - scenarios from a description or from a screenshot.
+# ============================================================================
 elif page == "✍️ Test Case Generator":
     from services.test_case_generator import test_case_generator
     
@@ -966,6 +1008,9 @@ elif page == "✍️ Test Case Generator":
                         st.error(f"Error: {e}")
                         logger.error(f"Error: {e}")
 
+# ============================================================================
+# Bug Analyzer - visual defects, pattern matching against history, severity.
+# ============================================================================
 elif page == "🐛 Bug Analyzer":
     from services.bug_analyzer import bug_analyzer
     
@@ -1073,6 +1118,9 @@ elif page == "🐛 Bug Analyzer":
             else:
                 st.warning("Please enter a bug description")
 
+# ============================================================================
+# Workflow Extractor - end-to-end journeys from screenshots or the knowledge base.
+# ============================================================================
 elif page == "🔄 Workflow Extractor":
     from services.workflow_extractor import workflow_extractor
     
@@ -1133,6 +1181,9 @@ elif page == "🔄 Workflow Extractor":
             else:
                 st.warning("Please enter a workflow query")
 
+# ============================================================================
+# Chat Assistant - RAG question answering, optionally with live MCP tools.
+# ============================================================================
 elif page == "💬 Chat Assistant":
     from core.rag_pipeline import rag_pipeline
     
@@ -1158,11 +1209,12 @@ elif page == "💬 Chat Assistant":
         else:
             st.info("MCP is enabled but no servers are connected. Connect them on the MCP Tools page.")
     
-    # Initialize chat history
+    # Chat history has to live in session state: a local list would be rebuilt empty
+    # on every rerun, which happens on every message
     if "messages" not in st.session_state:
         st.session_state.messages = []
     
-    # Display chat history
+    # Replay the whole history on each rerun - Streamlit redraws from scratch
     for message in st.session_state.messages:
         with st.chat_message(message["role"]):
             st.markdown(message["content"])
@@ -1214,6 +1266,9 @@ elif page == "💬 Chat Assistant":
                         "content": error_msg
                     })
 
+# ============================================================================
+# MCP Tools - connect tool servers, browse their tools, invoke one by hand.
+# ============================================================================
 elif page == "🔌 MCP Tools":
     from core.mcp_client import mcp_manager
     
@@ -1246,7 +1301,8 @@ elif page == "🔌 MCP Tools":
             mcp_manager.stop()
             st.info("Disconnected")
     
-    # Current state of every configured server
+    # status() reports every CONFIGURED server, not just the connected ones, so a
+    # server that failed to start is visible with its error rather than simply absent
     status = mcp_manager.status()
     
     st.markdown("<h3 class='sub-header'>Servers</h3>", unsafe_allow_html=True)
@@ -1305,6 +1361,9 @@ elif page == "🔌 MCP Tools":
     )
 
 
+# ============================================================================
+# Upload Data - add screenshots, test cases or Jira tickets to the knowledge base.
+# ============================================================================
 elif page == "📤 Upload Data":
     st.markdown("<h1 class='main-header'>📤 Upload Training Data</h1>", unsafe_allow_html=True)
     
@@ -1375,6 +1434,10 @@ elif page == "📤 Upload Data":
                 except Exception as e:
                     st.error(f"Error: {e}")
 
+# ============================================================================
+# System Status - Bedrock model access, a live invocation check, MCP state
+# and vector store counts.
+# ============================================================================
 elif page == "⚙️ System Status":
     from core.bedrock_client import bedrock_client
     from core.mcp_client import mcp_manager
@@ -1413,8 +1476,10 @@ elif page == "⚙️ System Status":
             if model_status.get("error"):
                 st.caption(model_status["error"])
         
-        # Listing a model is not the same as being allowed to invoke it, so offer
-        # a real (one-token) call against each configured model
+        # Listing a model is not the same as being allowed to invoke it: the model
+        # catalogue is account-wide, while invocation is gated by IAM and by the
+        # per-region model access settings. This button makes a real one-token call
+        # against each configured model, which is the only conclusive check.
         if st.button("🔍 Run live access check"):
             with st.spinner("Calling each model..."):
                 report = bedrock_client.verify_access()

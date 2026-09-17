@@ -1,4 +1,13 @@
-"""RAG (Retrieval Augmented Generation) pipeline orchestration."""
+"""RAG (Retrieval Augmented Generation) pipeline orchestration.
+
+Retrieve, then generate. The vector store finds documents that resemble the question;
+this module decides which of them are close enough to be worth showing the model,
+formats them as labelled context, and asks for an answer grounded in that context.
+
+With MCP enabled, query(use_tools=True) adds a third step: the model may also call
+live tools while answering, so a question the documents cannot answer ("how many
+patients have no recorded gender?") can still be answered from the running system.
+"""
 # Import typing for type hints
 from typing import List, Dict, Any, Optional
 # Import vector store for document retrieval
@@ -22,9 +31,13 @@ class RAGPipeline:
     
     def __init__(self):
         """Initialize RAG pipeline."""
+        # Where the documents and their embeddings live
         self.vector_store = vector_store
+        # Who generates the answer
         self.llm = bedrock_client
+        # How many documents to pull from each collection
         self.top_k = settings.top_k_results
+        # How close a match must be before it is shown to the model at all
         self.similarity_threshold = settings.similarity_threshold
         
         logger.info("Initialized RAG Pipeline")
@@ -90,7 +103,12 @@ class RAGPipeline:
             collection_context = []
             
             for doc, metadata, distance in zip(documents, metadatas, distances):
-                # Filter by similarity threshold (lower distance = higher similarity)
+                # ChromaDB reports cosine DISTANCE on a 0..2 scale, where 0 means
+                # identical. The configured threshold is a SIMILARITY, so it is
+                # converted here: similarity s corresponds to distance 2 - 2s.
+                # Weak matches are dropped rather than passed on - an irrelevant
+                # document in the context does more harm than no document at all,
+                # because the model will try to make use of whatever it is given.
                 if distance > (2 - self.similarity_threshold * 2):
                     continue
                 
@@ -98,13 +116,17 @@ class RAGPipeline:
                     "collection": collection_name,
                     "document": doc,
                     "metadata": metadata,
-                    "similarity": 1 - (distance / 2),  # Convert distance to similarity
+                    # The inverse of the conversion above, so callers and the UI can
+                    # show a similarity percentage rather than a raw distance
+                    "similarity": 1 - (distance / 2),
                     "distance": distance
                 }
                 
                 formatted["sources"].append(source)
                 collection_context.append(doc)
             
+            # Label each block with the collection it came from. The model uses the
+            # labels to attribute its answer, and a reader uses them to check it.
             if collection_context:
                 formatted["by_collection"][collection_name] = collection_context
                 formatted["context_text"] += f"\n\n### From {collection_name}:\n"
@@ -132,6 +154,8 @@ class RAGPipeline:
         # Build prompt with context
         context_text = context.get("context_text", "")
         
+        # Say plainly that nothing was found. Left blank, the model fills the silence
+        # with plausible-sounding project detail it has no basis for.
         if not context_text:
             context_text = "No relevant context found in the knowledge base."
         
@@ -265,6 +289,8 @@ from."""
             Response with answer and sources
         """
         # Get last user message
+        # Retrieval keys off the most recent user turn - walking backwards finds it
+        # whether or not the history ends with an assistant reply
         user_message = None
         for msg in reversed(messages):
             if msg["role"] == "user":
@@ -289,5 +315,5 @@ from."""
             }
 
 
-# Global RAG pipeline instance
+# A single shared instance used by the services, the UI and the MCP server
 rag_pipeline = RAGPipeline()

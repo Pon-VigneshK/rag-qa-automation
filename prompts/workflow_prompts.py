@@ -1,9 +1,19 @@
-"""Prompts for workflow extraction."""
+"""Prompt templates for workflow extraction.
 
+Filled in by services/workflow_extractor.py. A workflow is what a user actually does
+end to end, which is rarely written down anywhere - these templates reconstruct it
+from screenshots or from whatever the knowledge base holds.
+"""
+
+# System prompt shared by every workflow request. The business-analyst persona
+# keeps the output at the level of user intent rather than UI mechanics.
 WORKFLOW_SYSTEM_PROMPT = """You are an expert business analyst specializing in mapping user workflows and journeys.
 You can analyze UI screenshots and documentation to identify complete end-to-end workflows."""
 
 
+# Workflows reachable from one screen. Asks for decision points explicitly,
+# because branches are where untested paths hide.
+# Placeholders: {screenshot_analysis}, {page_name}.
 SINGLE_SCREENSHOT_WORKFLOW_PROMPT = """Analyze this screenshot and identify all possible workflows/user journeys that can be performed from this page.
 
 Screenshot Analysis:
@@ -23,6 +33,8 @@ For each workflow, provide:
 Identify at least 3-5 workflows."""
 
 
+# Stitches a sequence of screens into one end-to-end journey.
+# Placeholders: {screenshots_analysis} (the ordered per-screen analyses).
 MULTI_SCREENSHOT_WORKFLOW_PROMPT = """Based on the following sequence of screenshots, map the complete end-to-end workflow.
 
 Screenshots Analysis:
@@ -40,6 +52,9 @@ Create a comprehensive workflow document that includes:
 Provide detailed workflow mapping."""
 
 
+# Builds workflows from retrieved documents instead of images - used when there
+# are no screenshots but the knowledge base has requirements or test cases.
+# Placeholders: {query}, {context}.
 WORKFLOW_EXTRACTION_FROM_CONTEXT = """Based on the retrieved context about the application, identify and document the main workflows.
 
 Context:
@@ -62,6 +77,9 @@ For each workflow:
 6. Success criteria"""
 
 
+# Renders an already-described workflow as a text diagram, so it can be pasted
+# into a ticket or a document.
+# Placeholders: {workflow_description}.
 WORKFLOW_DIAGRAM_PROMPT = """Create a text-based workflow diagram for the following user journey.
 
 Workflow Description:

@@ -1,4 +1,17 @@
-"""Bug analysis and defect detection service."""
+"""Bug analysis and defect detection service.
+
+Four separate capabilities, deliberately kept as separate model calls:
+
+    analyze_screenshot_for_bugs   what is visibly wrong on this screen
+    analyze_bug_pattern           has this failed before, and why
+    assess_severity               how bad is it
+    recommend_regression_tests    what else should be re-run after the fix
+
+Splitting them matters. A model asked for "analysis" of a defect produces a paragraph
+that touches everything and commits to nothing; asked for severity alone it weighs
+severity against stated criteria. Each call is also grounded in the Jira history, so
+a recurring defect is recognised as recurring rather than analysed from scratch.
+"""
 from typing import Dict, Any, Optional
 from core.bedrock_client import bedrock_client
 from core.rag_pipeline import rag_pipeline
@@ -14,8 +27,11 @@ class BugAnalyzer:
     
     def __init__(self):
         """Initialize bug analyzer."""
+        # Bedrock performs the reasoning
         self.llm = bedrock_client
+        # RAG supplies the defect history this bug is compared against
         self.rag = rag_pipeline
+        # The vision service finds what is visibly wrong on a screen
         self.screenshot_analyzer = screenshot_analyzer
         logger.info("Initialized BugAnalyzer")
     
@@ -36,16 +52,19 @@ class BugAnalyzer:
         """
         logger.info(f"Analyzing screenshot for bugs: {page_name}")
         
-        # First get comprehensive screenshot analysis
+        # Two passes over the same image, because they find different things. The
+        # comprehensive pass describes what the screen IS - every element and action.
         screenshot_analysis = self.screenshot_analyzer.analyze_screenshot(
             screenshot_path,
             analysis_type="comprehensive"
         )
         
-        # Then specifically analyze for bugs
+        # The bug pass asks specifically what is WRONG. Asked only to "analyze", a
+        # vision model describes a broken layout without calling it broken.
         bug_detection = self.screenshot_analyzer.detect_visual_bugs(screenshot_path)
         
-        # Generate detailed bug analysis with context from historical bugs
+        # Pull past defects for this page so known-recurring issues are recognised
+        # rather than reported as novel findings
         context = self.rag.retrieve_context(
             query=f"UI bugs visual defects {page_name}",
             collections=["jira"]
@@ -56,6 +75,8 @@ class BugAnalyzer:
             page_name=page_name
         )
         
+        # Only append the history when there is some - an empty "Historical bugs:"
+        # heading invites the model to invent entries to put under it
         if context.get("context_text"):
             prompt += f"\n\nHistorical similar bugs:\n{context['context_text']}"
         
@@ -90,13 +111,15 @@ class BugAnalyzer:
         """
         logger.info("Analyzing bug pattern")
         
-        # Retrieve similar bugs from knowledge base
+        # Search both the defect history and the test cases: an existing test that
+        # should have caught this is as useful a finding as a similar past defect
         context = self.rag.retrieve_context(
             query=bug_description,
             collections=["jira", "test_cases"]
         )
         
-        # Perform pattern analysis
+        # When nothing matched, say so explicitly in the prompt. The model then
+        # reports "no similar bugs" instead of manufacturing a resemblance.
         prompt = BUG_PATTERN_ANALYSIS_PROMPT.format(
             bug_description=bug_description,
             context=context.get("context_text", "No similar bugs found in knowledge base.")
@@ -108,6 +131,8 @@ class BugAnalyzer:
             max_tokens=2500
         )
         
+        # Return the matched documents alongside the analysis so a human can check
+        # what the conclusion was actually based on
         result = {
             "bug_description": bug_description,
             "pattern_analysis": pattern_analysis,
@@ -121,7 +146,8 @@ class BugAnalyzer:
             ]
         }
         
-        # Optionally perform root cause analysis
+        # Root cause is a second, separate call. Folded into the pattern prompt it
+        # gets a sentence; asked on its own it gets reasoned through.
         if include_root_cause:
             root_cause = self._perform_root_cause_analysis(
                 bug_description,
@@ -148,6 +174,8 @@ class BugAnalyzer:
         """
         logger.info("Assessing bug severity")
         
+        # Severity is domain-dependent: a truncated label is cosmetic in most apps and
+        # a patient-safety issue in an EHR. Default the domain rather than leave it blank.
         prompt = BUG_SEVERITY_ASSESSMENT_PROMPT.format(
             bug_description=bug_description,
             app_context=app_context if app_context else "Healthcare EHR system"
@@ -181,7 +209,8 @@ class BugAnalyzer:
         """
         logger.info("Recommending regression tests")
         
-        # Get context from test cases
+        # Search the existing test cases so recommendations name real tests to re-run,
+        # rather than describing tests that would have to be written first
         context = self.rag.retrieve_context(
             query=bug_description,
             collections=["test_cases"]
@@ -213,7 +242,11 @@ class BugAnalyzer:
         bug_details: str,
         historical_context: str
     ) -> str:
-        """Perform root cause analysis."""
+        """Reason from the symptom to the underlying cause.
+
+        Given the historical context as well as the bug, so a cause that has already
+        been diagnosed once is recognised instead of re-derived.
+        """
         prompt = BUG_ROOT_CAUSE_PROMPT.format(
             bug_details=bug_details,
             historical_context=historical_context
@@ -226,5 +259,5 @@ class BugAnalyzer:
         )
 
 
-# Global analyzer instance
+# A single shared instance - the analyzer holds no per-request state
 bug_analyzer = BugAnalyzer()

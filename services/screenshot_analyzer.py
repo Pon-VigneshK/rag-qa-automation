@@ -1,4 +1,15 @@
-"""Screenshot analysis service using llama3.2-vision."""
+"""Screenshot analysis service, backed by the Bedrock vision model.
+
+This service is the bridge between pixels and text: everything downstream - test
+generation, bug analysis, workflow extraction - works from its output rather than
+from the image itself, because only this module sends images to the model.
+
+Each method asks one focused question ("what elements are here", "what is wrong
+here") instead of one open-ended one. A vision model asked to "analyse" a screen
+produces a description; asked what a user can DO on it, it produces test material.
+The prompts live inline here rather than in prompts/ because they are tightly
+coupled to the method that issues them.
+"""
 from pathlib import Path
 from typing import Dict, Any, Optional
 from core.bedrock_client import bedrock_client
@@ -13,6 +24,8 @@ class ScreenshotAnalyzer:
     
     def __init__(self):
         """Initialize screenshot analyzer."""
+        # The Bedrock client handles the multimodal request; Claude models take the
+        # image and the question in one Converse call
         self.llm = bedrock_client
         logger.info("Initialized ScreenshotAnalyzer")
     
@@ -33,10 +46,12 @@ class ScreenshotAnalyzer:
         """
         logger.info(f"Analyzing screenshot: {Path(image_path).name}")
         
-        # Get image metadata
+        # Dimensions and format travel with the result - useful when a finding turns
+        # out to be an artefact of the capture rather than a real defect
         metadata = get_image_metadata(image_path)
         
-        # Choose prompt based on analysis type
+        # One prompt per analysis type. An unrecognised type falls through to the
+        # comprehensive prompt rather than failing, since a broad answer is still useful.
         if analysis_type == "ui_elements":
             prompt = self._get_ui_elements_prompt()
         elif analysis_type == "workflow":
@@ -47,6 +62,8 @@ class ScreenshotAnalyzer:
             prompt = self._get_comprehensive_prompt()
         
         # Analyze with vision model
+        # The system prompt frames the model as a QA engineer rather than a generic
+        # image describer - the same picture yields very different notes either way
         analysis = self.llm.analyze_image(
             image_path=image_path,
             prompt=prompt,
@@ -123,6 +140,9 @@ Provide a structured list of all elements identified."""
     def identify_page_actions(self, image_path: str) -> Dict[str, Any]:
         """
         Identify what actions a user can perform on this page.
+
+        Actions, not elements: a button is an element, "submit the registration form"
+        is an action, and only the second one can be turned into a test case.
         
         Args:
             image_path: Path to screenshot
@@ -160,6 +180,10 @@ Be thorough and comprehensive."""
     def detect_visual_bugs(self, image_path: str) -> Dict[str, Any]:
         """
         Detect potential visual/UI bugs in screenshot.
+
+        Kept separate from analyze_screenshot because the questions pull in opposite
+        directions: describing a screen means reporting what is there, while finding
+        defects means judging what is there against what should be.
         
         Args:
             image_path: Path to screenshot
@@ -285,5 +309,5 @@ Provide detailed analysis in structured format."""
         return "Analyze this screenshot for potential UI bugs, visual defects, and usability issues. List each issue with severity."
 
 
-# Global analyzer instance
+# A single shared instance - the analyzer holds no per-request state
 screenshot_analyzer = ScreenshotAnalyzer()

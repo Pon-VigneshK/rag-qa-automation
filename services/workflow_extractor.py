@@ -1,4 +1,14 @@
-"""Workflow extraction service."""
+"""Workflow extraction service.
+
+A workflow is what a user actually does from start to finish - register a patient,
+order a lab test, discharge someone. It is rarely written down anywhere: the UI shows
+individual screens, the requirements describe individual features, and the journey
+between them lives in people's heads.
+
+This service reconstructs it from whichever evidence exists - a single screen, an
+ordered sequence of screens, or the knowledge base - and can render the result as a
+text diagram for a ticket.
+"""
 from typing import Dict, Any, List, Optional
 from core.bedrock_client import bedrock_client
 from core.rag_pipeline import rag_pipeline
@@ -14,8 +24,11 @@ class WorkflowExtractor:
     
     def __init__(self):
         """Initialize workflow extractor."""
+        # Bedrock reconstructs the journey from the evidence
         self.llm = bedrock_client
+        # RAG supplies documentation when there are no screenshots to work from
         self.rag = rag_pipeline
+        # The vision service turns each screen into a description
         self.screenshot_analyzer = screenshot_analyzer
         logger.info("Initialized WorkflowExtractor")
     
@@ -58,6 +71,8 @@ class WorkflowExtractor:
             "screenshot_analysis": screenshot_analysis["analysis"]
         }
     
+    # Several screens in order carry information a single screen cannot: the
+    # transitions between them, which is where most workflow defects live.
     def extract_from_multiple_screenshots(
         self,
         screenshots: List[Dict[str, str]],
@@ -112,6 +127,8 @@ class WorkflowExtractor:
             "screenshots_analyses": analyses
         }
     
+    # The fallback path when no screenshots exist - reconstruct the journey from
+    # whatever requirements, test cases and tickets the knowledge base holds.
     def extract_from_context(self, query: str) -> Dict[str, Any]:
         """
         Extract workflows based on RAG context.
@@ -148,6 +165,8 @@ class WorkflowExtractor:
             "sources": context.get("sources", [])
         }
     
+    # Rendering only - takes a workflow that has already been described and formats
+    # it as a diagram, so no retrieval or vision work is needed here.
     def generate_workflow_diagram(self, workflow_description: str) -> str:
         """
         Generate text-based workflow diagram.
@@ -173,5 +192,5 @@ class WorkflowExtractor:
         return diagram
 
 
-# Global extractor instance
+# A single shared instance - the extractor holds no per-request state
 workflow_extractor = WorkflowExtractor()
